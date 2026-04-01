@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block title %}ZK Proof — {{ sme.name }}{% endblock %}
+{% block page_title %}ZK Proof & Soulbound Token — {{ sme.id }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.zk-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.proof-terminal {
+  background: #010C06;
+  border: 1px solid rgba(29,158,117,0.4);
+  border-radius: 12px;
+  padding: 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+.pt-line { padding: 3px 0; line-height: 1.6; }
+.pt-prompt { color: #1DB584; }
+.pt-key    { color: #A8F0D8; }
+.pt-val    { color: #E8F5F0; }
+.pt-hash   { color: #7B5EA7; word-break: break-all; }
+.pt-ok     { color: #2ECC71; }
+.pt-dim    { color: #3A6A58; }
+.pt-warn   { color: #F0B429; }
+.pt-section { color: #C4B5FD; padding-top: 10px; border-top: 1px solid #1A3828; margin-top: 8px; }
+
+.sbt-display {
+  background: linear-gradient(135deg, #1A0D2E 0%, #0D1520 100%);
+  border-radius: 16px;
+  padding: 28px;
+  text-align: center;
+  border: 2px solid;
+  position: relative;
+  overflow: hidden;
+}
+.sbt-display::before {
+  content: 'SOULBOUND TOKEN';
+  position: absolute;
+  top: 12px; right: 16px;
+  font-size: 9px; font-weight: 700;
+  color: rgba(255,255,255,0.2);
+  letter-spacing: 2px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.sbt-medal {
+  width: 100px; height: 100px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; font-weight: 800;
+  margin: 0 auto 16px;
+  font-family: 'JetBrains Mono', monospace;
+  border: 3px solid;
+}
+.sbt-tier-name {
+  font-size: 28px; font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 4px;
+}
+.sbt-non-transfer {
+  display: inline-block;
+  background: rgba(255,255,255,0.06);
+  border-radius: 20px; padding: 4px 14px;
+  font-size: 11px; color: var(--muted);
+  margin-bottom: 16px; font-family: 'JetBrains Mono', monospace;
+}
+.sbt-address {
+  font-size: 10px; color: #7B5EA7;
+  font-family: 'JetBrains Mono', monospace;
+  word-break: break-all; margin-bottom: 12px;
+}
+.sbt-perk {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  text-align: left; font-size: 12px;
+}
+.sbt-perk:last-child { border-bottom: none; }
+.compat-pill {
+  display: inline-block;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 10px; font-family: 'JetBrains Mono', monospace;
+  background: rgba(123,94,167,0.15);
+  color: #C4B5FD; margin: 3px;
+}
+.threshold-btn {
+  display: inline-block;
+  padding: 8px 16px; border-radius: 8px;
+  font-size: 12px; font-weight: 600;
+  text-decoration: none; margin-right: 8px; margin-bottom: 8px;
+  border: 1px solid var(--border); color: var(--muted);
+  transition: all 0.15s;
+}
+.threshold-btn:hover, .threshold-btn.active {
+  background: var(--teal); border-color: var(--teal); color: #fff;
+}
+.proof-result {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 20px;
+  border-radius: 12px; margin-bottom: 16px;
+  border: 2px solid;
+}
+.pr-verified   { background: rgba(46,204,113,0.08); border-color: #2ECC71; }
+.pr-unverified { background: rgba(231,76,60,0.08);  border-color: #E74C3C; }
+.pr-icon { font-size: 36px; }
+.pr-title { font-size: 18px; font-weight: 700; }
+.pr-sub   { font-size: 13px; color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:16px;display:flex;gap:12px;align-items:center;">
+  <a href="/zkproof" class="btn btn-ghost btn-sm">← Back to ZK Reputation</a>
+  <span style="font-size:13px;color:var(--muted);">Generate proof for</span>
+  <span style="font-weight:600;">{{ sme.name }}</span>
+  <span class="mono text-teal" style="font-size:12px;">{{ sme.id }}</span>
+</div>
+
+<!-- Threshold selector -->
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-header"><span class="card-title">Select Proof Threshold</span></div>
+  <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">
+    The SME proves their score meets this threshold — without revealing the actual score.
+    The lender sees only: <strong style="color:#2ECC71;">THRESHOLD MET</strong> or
+    <strong style="color:#E74C3C;">THRESHOLD NOT MET</strong>.
+  </div>
+  {% for t in thresholds %}
+  <a href="/zkproof/generate/{{ sme.id }}?threshold={{ t.value }}"
+     class="threshold-btn {{ 'active' if threshold == t.value else '' }}">
+    {{ t.value }}+ — {{ t.label }}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Proof result banner -->
+<div class="proof-result {{ 'pr-verified' if zk.verified else 'pr-unverified' }}">
+  <div class="pr-icon">{{ '✓' if zk.verified else '✗' }}</div>
+  <div>
+    <div class="pr-title" style="color:{{ '#2ECC71' if zk.verified else '#E74C3C' }};">
+      {{ 'PROOF VERIFIED — THRESHOLD MET' if zk.verified else 'PROOF VERIFIED — THRESHOLD NOT MET' }}
+    </div>
+    <div class="pr-sub">
+      {{ 'This SME cryptographically proves their ZimScore is ≥ ' + threshold|string + '. No other information was revealed.' if zk.verified
+         else 'This SME does not meet the threshold of ' + threshold|string + '. No score or data was revealed.' }}
+    </div>
+  </div>
+  <div style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);text-align:right;">
+    Protocol: Groth16<br>Curve: BN128<br>Chain: Hedera
+  </div>
+</div>
+
+<div class="zk-layout">
+
+  <!-- Left: Proof terminal -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><span class="card-title">ZK-SNARK Proof Output</span></div>
+      <div class="proof-terminal">
+        <div class="pt-line"><span class="pt-prompt">$</span> zimscore-cli generate-proof --id {{ sme.id }} --threshold {{ threshold }}</div>
+        <div class="pt-line pt-dim">──────────────────────────────────────────────</div>
+
+        <div class="pt-line pt-section">// PUBLIC SIGNALS (what the lender sees)</div>
+        <div class="pt-line"><span class="pt-key">threshold_met</span>   : <span class="pt-ok">{{ 'true' if zk.verified else 'false' }}</span></div>
+        <div class="pt-line"><span class="pt-key">threshold       </span>: <span class="pt-val">{{ zk.public_signals.threshold }}</span></div>
+        <div class="pt-line"><span class="pt-key">issuer          </span>: <span class="pt-val">{{ zk.public_signals.issuer }}</span></div>
+        <div class="pt-line"><span class="pt-key">circuit_version </span>: <span class="pt-val">{{ zk.public_signals.circuit_version }}</span></div>
+        <div class="pt-line"><span class="pt-key">timestamp       </span>: <span class="pt-val">{{ zk.public_signals.proof_timestamp }}</span></div>
+
+        <div class="pt-line pt-section">// PRIVATE INPUTS (zero-knowledge — never revealed)</div>
+        {% for p in zk.private_inputs %}
+        <div class="pt-line"><span class="pt-dim">  [HIDDEN]</span> <span class="pt-warn">{{ p }}</span></div>
+        {% endfor %}
+
+        <div class="pt-line pt-section">// PROOF POINTS (Groth16 · BN128)</div>
+        <div class="pt-line"><span class="pt-key">π_A </span>: <span class="pt-hash">{{ zk.proof.pi_a[0] }}, {{ zk.proof.pi_a[1] }}</span></div>
+        <div class="pt-line"><span class="pt-key">π_B </span>: <span class="pt-hash">[[{{ zk.proof.pi_b[0][0] }}, {{ zk.proof.pi_b[0][1] }}], [{{ zk.proof.pi_b[1][0] }}, {{ zk.proof.pi_b[1][1] }}]]</span></div>
+        <div class="pt-line"><span class="pt-key">π_C </span>: <span class="pt-hash">{{ zk.proof.pi_c[0] }}, {{ zk.proof.pi_c[1] }}</span></div>
+
+        <div class="pt-line pt-section">// PROOF HASH (on-chain reference)</div>
+        <div class="pt-line"><span class="pt-hash">{{ zk.proof_hash }}</span></div>
+
+        <div class="pt-line pt-dim" style="margin-top:12px;">──────────────────────────────────────────────</div>
+        <div class="pt-line"><span class="pt-prompt">✓</span> <span class="pt-ok">Proof generated successfully. No private data exposed.</span></div>
+      </div>
+    </div>
+
+    <!-- What this means in plain language -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">What this means in plain language</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">What the lender learns</div>
+          {% if zk.verified %}
+          <div style="color:#2ECC71;font-size:14px;font-weight:600;margin-bottom:8px;">✓ Score meets the {{ threshold }} threshold</div>
+          {% else %}
+          <div style="color:#E74C3C;font-size:14px;font-weight:600;margin-bottom:8px;">✗ Score does not meet {{ threshold }}</div>
+          {% endif %}
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;">
+            That is <strong style="color:var(--text);">all</strong> the lender learns.
+            Nothing about ZIMRA. Nothing about EcoCash.
+            Nothing about ZESA. Not even the actual score number.
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">What stays private</div>
+          {% for p in zk.private_inputs %}
+          <div style="font-size:12px;color:var(--muted);padding:3px 0;display:flex;gap:8px;align-items:center;">
+            <span style="color:#7B5EA7;font-size:14px;">🔒</span> {{ p }}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Share this proof hash with any lender for independent verification:</div>
+        <div style="background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#7B5EA7;word-break:break-all;">
+          {{ zk.proof_hash }}
+        </div>
+        <a href="/zkproof/verify/{{ zk.proof_hash }}" class="btn btn-ghost btn-sm" style="margin-top:10px;">
+          ↗ Simulate Lender Verification
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: SBT Card -->
+  <div>
+    {% set sbt_tier_lower = sbt.tier.lower() %}
+    <div class="sbt-display" style="border-color:{{ sbt.color }};margin-bottom:16px;">
+      <div class="sbt-medal" style="border-color:{{ sbt.color }};color:{{ sbt.color }};background:{{ sbt.color }}22;">
+        {{ sbt.tier[0] }}
+      </div>
+      <div class="sbt-tier-name" style="color:{{ sbt.color }};">{{ sbt.tier }} SBT</div>
+      <div style="font-size:14px;font-weight:600;margin-bottom:8px;">{{ sme.name }}</div>
+      <div class="sbt-non-transfer">⛔ Non-Transferable · Soulbound</div>
+      <div class="sbt-address">{{ sbt.contract_address }}</div>
+
+      <div style="text-align:left;margin-bottom:16px;">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Unlocked Perks</div>
+        {% for perk in sbt.perks %}
+        <div class="sbt-perk">
+          <span style="color:{{ sbt.color }};font-size:14px;">✓</span>
+          <span style="font-size:12px;color:var(--text);">{{ perk }}</span>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div style="text-align:left;">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Compatible Platforms</div>
+        <div>
+          {% for platform in sbt.compatible_with %}
+          <span class="compat-pill">{{ platform }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- SBT metadata -->
+    <div class="card">
+      <div class="card-header"><span class="card-title" style="color:#C4B5FD;">Token Details</span></div>
+      {% for label, val in [
+        ('Token ID',   sbt.token_id),
+        ('Issued To',  sbt.issued_to),
+        ('Issued At',  sbt.issued_at),
+        ('Chain',      sbt.chain),
+        ('Standard',   'ERC-5114 Soulbound'),
+        ('Tx Hash',    sbt.tx_hash + '...'),
+        ('Transferable','No — permanently bound'),
+      ] %}
+      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+        <span style="font-size:12px;color:var(--muted);">{{ label }}</span>
+        <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:{{ '#E74C3C' if 'No' in val else ('#C4B5FD' if '0x' in val else 'var(--text)') }};">
+          {{ val[:40] + '...' if val|length > 40 else val }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

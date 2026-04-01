@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}{{ sme.name }}{% endblock %}
+{% block page_title %}SME Profile — {{ sme.id }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:16px;">
+  <a href="/smes" class="btn btn-ghost btn-sm">← Back to Registry</a>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px;">
+  <!-- Profile card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Business Profile</span>
+      <span class="tier-badge tier-{{ sme.tier_color }}">{{ sme.tier }}</span>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px;">
+      <div style="width:56px;height:56px;background:var(--teal-d);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--teal-m);">
+        {{ sme.name[0] }}
+      </div>
+      <div>
+        <div style="font-size:18px;font-weight:700;">{{ sme.name }}</div>
+        <div class="text-muted">{{ sme.business }}</div>
+        <div class="text-muted text-sm mono">{{ sme.id }}</div>
+      </div>
+    </div>
+
+    {% for label, val in [
+      ('Sector', sme.sector),
+      ('Province', sme.province),
+      ('Monthly Revenue', '$' + '{:,}'.format(sme.monthly_revenue)),
+      ('Business Age', sme.months_active|string + ' months'),
+      ('Tax Filings', sme.tax_filings|string + ' / ' + sme.months_active|string + ' months'),
+      ('ZESA Disconnections', sme.disconnections|string),
+      ('Registered', sme.registered),
+      ('Status', sme.status),
+    ] %}
+    <div class="flex justify-between items-center" style="padding:8px 0;border-bottom:1px solid var(--border);">
+      <span class="text-sm text-muted">{{ label }}</span>
+      <span style="font-weight:500;font-size:13px;">{{ val }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Score breakdown -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">ZimScore Breakdown</span>
+    </div>
+
+    <!-- Big score display -->
+    <div style="text-align:center;padding:20px 0 24px;">
+      <div style="font-size:64px;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1;
+        color:{{ '#2ECC71' if sme.zimscore>=750 else ('#7C6FE3' if sme.zimscore>=650 else ('#F0B429' if sme.zimscore>=550 else '#E74C3C')) }}">
+        {{ sme.zimscore }}
+      </div>
+      <div class="text-muted text-sm mt-1">out of 850 &nbsp;·&nbsp; Loan limit: <strong class="text-teal">{{ sme.loan_limit }}</strong></div>
+    </div>
+
+    <!-- Factor bars -->
+    {% for label, score, pct_cls, weight in [
+      ('Tax Filing Regularity', sme.zimra_score, 'pb-teal', '30%'),
+      ('EcoCash Flow Ratio', sme.ecocash_score, 'pb-purple', '25%'),
+      ('ZESA Stability', sme.zesa_score, 'pb-amber', '20%'),
+      ('Revenue Trend', sme.zimra_score, 'pb-teal', '15%'),
+      ('Banking Behaviour', sme.bank_score, 'pb-gray', '10%'),
+    ] %}
+    <div style="margin-bottom:12px;">
+      <div class="flex justify-between mb-1">
+        <span class="text-sm">{{ label }}</span>
+        <span class="text-sm text-muted"><span class="mono">{{ score }}/100</span> &nbsp; weight {{ weight }}</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar {{ pct_cls }}" style="width:{{ score }}%"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Charts row -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+  <div class="card" style="display:flex;flex-direction:column;min-height:0;">
+    <div class="card-header" style="flex-shrink:0;margin-bottom:10px;">
+      <span class="card-title">12-Month Score History</span>
+    </div>
+    <div style="position:relative;width:100%;height:180px;flex-shrink:0;overflow:hidden;">
+      <canvas id="historyChart" style="position:absolute;top:0;left:0;width:100%!important;height:100%!important;"></canvas>
+    </div>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;min-height:0;">
+    <div class="card-header" style="flex-shrink:0;margin-bottom:10px;">
+      <span class="card-title">Monthly EcoCash Inflows (USD)</span>
+    </div>
+    <div style="position:relative;width:100%;height:180px;flex-shrink:0;overflow:hidden;">
+      <canvas id="inflowChart" style="position:absolute;top:0;left:0;width:100%!important;height:100%!important;"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Improvement plan -->
+<div class="card">
+  <div class="card-header"><span class="card-title">AI-Generated Improvement Plan</span></div>
+  <div class="grid-3">
+    {% for tip in improvements %}
+    <div style="background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:16px;border-top:3px solid var(--{{ tip.color }}-m, var(--teal-m));">
+      <div style="font-weight:600;margin-bottom:6px;">{{ tip.action }}</div>
+      <div class="text-teal" style="font-size:13px;font-weight:700;">{{ tip.impact }}</div>
+      <div class="text-muted text-sm mt-1">Estimated impact in 90 days</div>
+    </div>
+    {% endfor %}
+    {% if improvements|length < 3 %}
+    <div style="background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:16px;border-top:3px solid var(--teal-m);">
+      <div style="font-weight:600;margin-bottom:6px;">Opt-in bank data sharing</div>
+      <div class="text-teal" style="font-size:13px;font-weight:700;">+10 pts</div>
+      <div class="text-muted text-sm mt-1">Connect CBZ or CABS for bonus score</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="margin-top:14px;display:flex;align-items:center;gap:12px;padding:14px 16px;
+    background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:10px;">
+    <div style="flex:1;">
+      <div style="font-size:13px;font-weight:700;color:var(--teal-m);margin-bottom:3px;">
+        🇿🇼 Shona / Ndebele Improvement Plan PDF
+      </div>
+      <div style="font-size:12px;color:var(--muted);">
+        Generated in Shona + Ndebele + English. Delivered to SME's EcoCash-registered number.
+        Contains 3 specific actions, expected score impact, and Hedera verification footer.
+      </div>
+    </div>
+    <a href="/sme/{{ sme.id }}/improvement-pdf" target="_blank"
+       style="display:inline-flex;align-items:center;gap:7px;padding:10px 20px;
+       background:linear-gradient(135deg,var(--teal),#047857);color:#fff;
+       border-radius:9px;font-size:13px;font-weight:700;text-decoration:none;
+       box-shadow:0 0 16px rgba(16,185,129,0.3);white-space:nowrap;flex-shrink:0;
+       transition:all 0.15s;">
+      ⬇ Download PDF
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const history = {{ history|safe }};
+const inflows = {{ inflows|safe }};
+const C = { teal:'#10B981', purple:'#8B5CF6', amber:'#F59E0B', muted:'#475569', border:'#1e293b' };
+
+new Chart(document.getElementById('historyChart'), {
+  type: 'line',
+  data: {
+    labels: history.map(h => h.month),
+    datasets: [{
+      label: 'ZimScore', data: history.map(h => h.score),
+      borderColor: C.teal, backgroundColor: 'rgba(29,158,117,0.08)',
+      borderWidth: 2.5, pointBackgroundColor: C.teal, pointRadius: 4,
+      fill: true, tension: 0.3
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: C.muted, font: { size: 10 } } },
+      y: { min: 250, max: 900, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: C.muted, font: { size: 10 } } }
+    }
+  }
+});
+
+new Chart(document.getElementById('inflowChart'), {
+  type: 'bar',
+  data: {
+    labels: inflows.map(i => i.month),
+    datasets: [{
+      label: 'USD Inflow', data: inflows.map(i => i.value),
+      backgroundColor: 'rgba(83,74,183,0.6)', borderRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: C.muted, font: { size: 10 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: C.muted, font: { size: 10 } } }
+    }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZimScore — Verify OTP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --teal:#0D7A5F;--teal-m:#1DB584;--teal-l:#A8F0D8;
+  --teal-d:#042F22;--dark:#050D0A;--panel:#0F1F18;
+  --border:#1A3828;--text:#E8F5F0;--muted:#5A8A78;--card:#102018;
+}
+body{
+  font-family:'Inter',sans-serif;background:var(--dark);color:var(--text);
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 70% 50% at 30% 30%, rgba(13,122,95,0.15) 0%, transparent 60%);
+  pointer-events:none;
+}
+.frame{
+  width:100%;max-width:420px;background:var(--panel);
+  border:1px solid var(--border);border-radius:28px;
+  padding:40px 32px 36px;position:relative;z-index:1;
+  box-shadow:0 32px 80px rgba(0,0,0,0.6);
+}
+.notch{width:80px;height:5px;background:var(--border);border-radius:3px;margin:0 auto 32px;}
+.back-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  color:var(--muted);font-size:13px;text-decoration:none;
+  margin-bottom:28px;
+}
+.back-btn:hover{color:var(--text);}
+h2{font-size:22px;font-weight:700;margin-bottom:8px;}
+.sub{font-size:14px;color:var(--muted);margin-bottom:8px;line-height:1.6;}
+.phone-display{
+  display:inline-block;
+  background:var(--teal-d);border:1px solid var(--border);
+  border-radius:8px;padding:4px 12px;
+  font-family:'JetBrains Mono',monospace;font-size:14px;
+  color:var(--teal-l);margin-bottom:28px;
+}
+.otp-row{display:flex;gap:10px;justify-content:center;margin-bottom:20px;}
+.otp-box{
+  width:54px;height:60px;
+  background:var(--dark);border:1.5px solid var(--border);
+  border-radius:12px;text-align:center;
+  font-size:26px;font-weight:700;color:var(--text);
+  font-family:'JetBrains Mono',monospace;
+  outline:none;transition:border-color 0.15s;
+  caret-color:var(--teal-m);
+}
+.otp-box:focus{border-color:var(--teal-m);}
+.hint-otp{font-size:12px;color:var(--muted);text-align:center;margin-bottom:24px;}
+.hint-otp strong{color:var(--teal-m);}
+.btn-verify{
+  width:100%;padding:14px;background:var(--teal);border:none;
+  border-radius:12px;cursor:pointer;font-size:15px;font-weight:600;
+  color:#fff;font-family:'Inter',sans-serif;transition:background 0.15s;
+  margin-bottom:16px;
+}
+.btn-verify:hover{background:var(--teal-m);}
+.resend{text-align:center;font-size:12px;color:var(--muted);}
+.resend a{color:var(--teal-m);text-decoration:none;}
+.demo-note{
+  margin-top:20px;padding:12px 14px;
+  background:rgba(13,122,95,0.08);border:1px solid var(--border);
+  border-radius:10px;font-size:12px;color:var(--muted);
+}
+.demo-note strong{color:var(--teal-m);display:block;margin-bottom:4px;}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="notch"></div>
+  <a href="/portal" class="back-btn">← Back</a>
+
+  <h2>Enter Your OTP</h2>
+  <p class="sub">A 6-digit verification code was sent to</p>
+  <div class="phone-display">{{ phone }}</div>
+
+  <form method="GET" action="/portal/dashboard/{{ sme_id }}">
+    <div class="otp-row">
+      <input class="otp-box" type="text" maxlength="1" pattern="[0-9]" inputmode="numeric">
+      <input class="otp-box" type="text" maxlength="1" pattern="[0-9]" inputmode="numeric">
+      <input class="otp-box" type="text" maxlength="1" pattern="[0-9]" inputmode="numeric">
+      <input class="otp-box" type="text" maxlength="1" pattern="[0-9]" inputmode="numeric">
+      <input class="otp-box" type="text" maxlength="1" pattern="[0-9]" inputmode="numeric">
+      <input class="otp-box" type="text" maxlength="1" pattern="[0-9]" inputmode="numeric">
+    </div>
+    <div class="hint-otp">Demo code: <strong>123456</strong> — type any 6 digits to proceed</div>
+    <button type="submit" class="btn-verify">Verify & Enter Portal →</button>
+  </form>
+
+  <div class="resend">Didn't receive it? <a href="#">Resend code</a></div>
+
+  <div class="demo-note">
+    <strong>Demo Mode</strong>
+    This is a demonstration. In production, a real OTP is sent via EcoCash USSD to the registered number. Type any 6 digits above to continue.
+  </div>
+</div>
+
+<script>
+// Auto-advance OTP boxes
+const boxes = document.querySelectorAll('.otp-box');
+boxes.forEach((box, i) => {
+  box.addEventListener('input', () => {
+    if (box.value.length === 1 && i < boxes.length - 1) {
+      boxes[i + 1].focus();
+    }
+    // Auto-submit when all 6 filled
+    const all = [...boxes].every(b => b.value.length === 1);
+    if (all) {
+      setTimeout(() => document.querySelector('form').submit(), 300);
+    }
+  });
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && box.value === '' && i > 0) {
+      boxes[i - 1].focus();
+    }
+  });
+});
+boxes[0].focus();
+</script>
+</body>
+</html>

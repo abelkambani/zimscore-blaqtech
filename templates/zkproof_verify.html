@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Verify ZK Proof{% endblock %}
+{% block page_title %}Lender Verification — ZK Proof{% endblock %}
+
+{% block content %}
+<div style="max-width:640px;margin:0 auto;">
+
+  <div style="background:var(--card);border:1px solid rgba(123,94,167,0.3);border-radius:14px;padding:28px;text-align:center;margin-bottom:20px;">
+    <div style="font-size:11px;color:#C4B5FD;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:16px;">
+      Lender Verification Portal
+    </div>
+
+    {% if verified %}
+    <div style="width:80px;height:80px;background:rgba(46,204,113,0.15);border:2px solid #2ECC71;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 20px;">✓</div>
+    <div style="font-size:28px;font-weight:800;color:#2ECC71;margin-bottom:8px;">PROOF VALID</div>
+    <div style="font-size:15px;color:var(--text);margin-bottom:20px;">This SME meets the required credit threshold.</div>
+    {% else %}
+    <div style="width:80px;height:80px;background:rgba(231,76,60,0.15);border:2px solid #E74C3C;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 20px;">✗</div>
+    <div style="font-size:28px;font-weight:800;color:#E74C3C;margin-bottom:8px;">THRESHOLD NOT MET</div>
+    <div style="font-size:15px;color:var(--text);margin-bottom:20px;">This SME does not currently meet the required credit threshold.</div>
+    {% endif %}
+
+    <div style="background:var(--dark);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:20px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#7B5EA7;word-break:break-all;text-align:left;">
+      {{ proof_hash }}
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;margin-bottom:20px;">
+      {% for label, val, color in [
+        ('Verification Result', 'THRESHOLD MET' if verified else 'NOT MET', '#2ECC71' if verified else '#E74C3C'),
+        ('Protocol', 'Groth16 · BN128', '#C4B5FD'),
+        ('Blockchain', 'Hedera Hashgraph', '#1DB584'),
+        ('Issuer', 'ZimScore · BlaqTech 2026', 'var(--text)'),
+      ] %}
+      <div style="background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:12px;">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">{{ label }}</div>
+        <div style="font-size:13px;font-weight:600;color:{{ color }};">{{ val }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="background:rgba(123,94,167,0.08);border:1px solid rgba(123,94,167,0.2);border-radius:10px;padding:16px;margin-bottom:20px;text-align:left;">
+      <div style="font-size:12px;font-weight:700;color:#C4B5FD;margin-bottom:8px;">What this verification does NOT reveal:</div>
+      {% for item in ["The SME's actual ZimScore value", "ZIMRA tax filing records", "ZESA electricity account history", "EcoCash transaction volume or patterns", "Any personally identifiable financial data"] %}
+      <div style="font-size:12px;color:var(--muted);padding:3px 0;display:flex;gap:8px;align-items:center;">
+        <span style="color:#7B5EA7;">🔒</span> {{ item }}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="font-size:12px;color:var(--muted);line-height:1.7;">
+      This verification is cryptographically guaranteed by a zk-SNARK proof generated
+      using the Groth16 protocol on the BN128 elliptic curve. The result is tamper-proof
+      and anchored on Hedera Hashgraph.
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="/zkproof" class="btn btn-teal">← Back to ZK Reputation</a>
+    <a href="/" class="btn btn-ghost" style="margin-left:10px;">Admin Dashboard</a>
+  </div>
+
+</div>
+{% endblock %}

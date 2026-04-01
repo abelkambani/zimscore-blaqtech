@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics — Portfolio Intelligence{% endblock %}
+
+{% block extra_head %}
+<style>
+html, body { overflow: hidden; }
+.an-wrap {
+  display: flex; flex-direction: column;
+  height: calc(100vh - 58px);
+  gap: 12px; overflow: hidden;
+}
+.an-stats {
+  display: grid; grid-template-columns: repeat(4,1fr);
+  gap: 12px; flex-shrink: 0;
+}
+.an-stat {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 16px;
+}
+.an-stat-top { height: 2px; border-radius: 2px; margin-bottom: 8px; }
+.an-label { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.7px; margin-bottom:6px; }
+.an-value { font-size:24px; font-weight:700; line-height:1; margin-bottom:2px; letter-spacing:-0.5px; }
+.an-sub   { font-size:11px; color:var(--muted); }
+.an-row {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; flex: 1; min-height: 0;
+}
+.an-card {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px;
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+}
+.an-title {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  margin-bottom: 8px; flex-shrink: 0;
+}
+.an-canvas {
+  flex: 1; min-height: 0; position: relative; overflow: hidden;
+}
+.an-canvas canvas {
+  position: absolute !important;
+  top: 0 !important; left: 0 !important;
+  width: 100% !important; height: 100% !important;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="an-wrap">
+
+  <div class="an-stats">
+    <div class="an-stat">
+      <div class="an-stat-top" style="background:var(--teal-m);"></div>
+      <div class="an-label">Portfolio Score</div>
+      <div class="an-value" style="color:var(--teal-m);">{{ stats.avg_score }}</div>
+      <div class="an-sub">Average ZimScore</div>
+    </div>
+    <div class="an-stat">
+      <div class="an-stat-top" style="background:var(--purp-m);"></div>
+      <div class="an-label">Credit-Ready SMEs</div>
+      <div class="an-value" style="color:var(--purp-m);">{{ stats.tier1 + stats.tier2 }}</div>
+      <div class="an-sub">Tier 1 + Tier 2</div>
+    </div>
+    <div class="an-stat">
+      <div class="an-stat-top" style="background:var(--amber);"></div>
+      <div class="an-label">Total Revenue</div>
+      <div class="an-value" style="color:var(--amber);">${{ "{:,}".format(stats.total_revenue) }}</div>
+      <div class="an-sub">Monthly across all SMEs</div>
+    </div>
+    <div class="an-stat">
+      <div class="an-stat-top" style="background:#A78BFA;"></div>
+      <div class="an-label">Improvement Rate</div>
+      <div class="an-value" style="color:#A78BFA;">{{ ((stats.tier1+stats.tier2)/stats.total*100)|round|int }}%</div>
+      <div class="an-sub">Scoring above 650</div>
+    </div>
+  </div>
+
+  <div class="an-row">
+    <div class="an-card">
+      <div class="an-title">Score Distribution</div>
+      <div class="an-canvas"><canvas id="bucketChart"></canvas></div>
+    </div>
+    <div class="an-card">
+      <div class="an-title">Monthly Volume &amp; Avg Score</div>
+      <div class="an-canvas"><canvas id="trendChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="an-row">
+    <div class="an-card">
+      <div class="an-title">SMEs by Sector</div>
+      <div class="an-canvas"><canvas id="sectorChart"></canvas></div>
+    </div>
+    <div class="an-card">
+      <div class="an-title">SMEs by Province</div>
+      <div class="an-canvas"><canvas id="provinceChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const buckets   = {{ bucket_data|safe }};
+const sectors   = {{ sector_data|safe }};
+const provinces = {{ province_data|safe }};
+const trend     = {{ trend_data|safe }};
+const P = ['#10B981','#8B5CF6','#F59E0B','#EF4444','#A78BFA','#38BDF8','#FB923C','#34D399'];
+const M = '#475569';
+
+new Chart(document.getElementById('bucketChart'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(buckets),
+    datasets: [{ data: Object.values(buckets),
+      backgroundColor:['#EF4444','#F59E0B','#F59E0B','#F59E0B','#8B5CF6','#10B981'],
+      borderRadius:5, borderSkipped:false }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales:{ x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:M,font:{size:10}}},
+             y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:M,font:{size:10}}} } }
+});
+
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: trend.map(t=>t.month),
+    datasets: [
+      { label:'New Scores', data:trend.map(t=>t.count), borderColor:'#10B981',
+        backgroundColor:'rgba(16,185,129,0.08)', fill:true, tension:0.35,
+        yAxisID:'y', pointRadius:3, borderWidth:2 },
+      { label:'Avg Score', data:trend.map(t=>t.avg), borderColor:'#8B5CF6',
+        borderDash:[5,3], fill:false, tension:0.35,
+        yAxisID:'y2', pointRadius:3, borderWidth:2 }
+    ]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{labels:{color:M,font:{size:10},boxWidth:10}} },
+    scales:{ x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:M,font:{size:10}}},
+             y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:M,font:{size:10}},position:'left'},
+             y2:{grid:{display:false},ticks:{color:'#8B5CF6',font:{size:10}},position:'right'} } }
+});
+
+new Chart(document.getElementById('sectorChart'), {
+  type: 'bar',
+  data: { labels:Object.keys(sectors),
+    datasets:[{data:Object.values(sectors),backgroundColor:P,borderRadius:4,borderSkipped:false}] },
+  options: { indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{ x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:M,font:{size:10}}},
+             y:{grid:{display:false},ticks:{color:M,font:{size:10}}} } }
+});
+
+new Chart(document.getElementById('provinceChart'), {
+  type: 'doughnut',
+  data: { labels:Object.keys(provinces),
+    datasets:[{data:Object.values(provinces),backgroundColor:P,borderColor:'#111827',borderWidth:3,hoverOffset:6}] },
+  options: { responsive:true, maintainAspectRatio:false, cutout:'62%',
+    plugins:{legend:{position:'right',labels:{color:M,padding:8,font:{size:10},boxWidth:10}}} }
+});
+</script>
+{% endblock %}

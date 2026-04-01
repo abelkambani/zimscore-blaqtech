@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Investment Confirmed{% endblock %}
+{% block page_title %}ZimPool — Investment Submitted{% endblock %}
+
+{% block content %}
+<div style="max-width:680px;margin:0 auto;">
+
+  <!-- Success banner -->
+  <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:14px;padding:24px;text-align:center;margin-bottom:20px;">
+    <div style="width:64px;height:64px;background:rgba(16,185,129,0.15);border:2px solid var(--teal-m);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 16px;box-shadow:0 0 24px rgba(16,185,129,0.2);">✓</div>
+    <div style="font-size:22px;font-weight:700;margin-bottom:6px;">Investment Submitted</div>
+    <div style="font-size:14px;color:var(--muted);">Your interest in <strong style="color:var(--teal-m);">{{ pool.name }}</strong> has been received.</div>
+  </div>
+
+  <!-- Live return breakdown -->
+  <div style="background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;">
+    <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:16px;">Your Return Breakdown</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div style="background:var(--dark);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">You Invest</div>
+        <div style="font-size:26px;font-weight:800;color:var(--text);font-family:'JetBrains Mono',monospace;">${{ amount }}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">USDC principal</div>
+      </div>
+      <div style="background:var(--dark);border:1px solid rgba(16,185,129,0.2);border-radius:10px;padding:14px;text-align:center;">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">You Earn</div>
+        <div style="font-size:26px;font-weight:800;color:var(--teal-m);font-family:'JetBrains Mono',monospace;">${{ "%.2f"|format(yield_amt) }}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">{{ pool.apy }}% APY · {{ pool.term }}</div>
+      </div>
+      <div style="background:var(--dark);border:2px solid rgba(16,185,129,0.4);border-radius:10px;padding:14px;text-align:center;box-shadow:0 0 16px rgba(16,185,129,0.1);">
+        <div style="font-size:10px;color:var(--teal-m);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;font-weight:700;">Total at Maturity</div>
+        <div style="font-size:26px;font-weight:800;color:var(--teal-m);font-family:'JetBrains Mono',monospace;">${{ "%.2f"|format(total) }}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">By {{ pool.maturity }}</div>
+      </div>
+    </div>
+
+    <!-- Progress bar showing yield on top of principal -->
+    <div style="margin-bottom:6px;display:flex;justify-content:space-between;">
+      <span style="font-size:11px;color:var(--muted);">Principal</span>
+      <span style="font-size:11px;color:var(--muted);">+ Yield</span>
+    </div>
+    <div style="background:rgba(255,255,255,0.06);border-radius:20px;height:10px;overflow:hidden;position:relative;">
+      <div style="position:absolute;left:0;top:0;height:100%;border-radius:20px;background:var(--teal);width:{{ (amount|float / total * 100)|round|int }}%;"></div>
+      <div style="position:absolute;left:{{ (amount|float / total * 100)|round|int }}%;top:0;height:100%;border-radius:0 20px 20px 0;background:var(--teal-m);width:{{ (yield_amt / total * 100)|round|int }}%;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px;">
+      <span style="font-size:10px;color:var(--muted);">${{ amount }} ({{ (amount|float / total * 100)|round|int }}%)</span>
+      <span style="font-size:10px;color:var(--teal-m);">+${{ "%.2f"|format(yield_amt) }} ({{ (yield_amt / total * 100)|round|int }}%)</span>
+    </div>
+  </div>
+
+  <!-- Investment details -->
+  <div style="background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;">
+    <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;">Investment Details</div>
+    {% for label, val in [
+      ('Reference',     inv.id),
+      ('Pool',          pool.name),
+      ('Amount',        '$' + amount + ' USDC'),
+      ('APY',           pool.apy|string + '%'),
+      ('Term',          pool.term),
+      ('Maturity',      pool.maturity),
+      ('SMEs Funded',   pool.sme_count|string + ' businesses'),
+      ('Avg ZimScore',  pool.avg_score|string + ' / 850'),
+      ('Bad Debt Rate', pool.bad_debt|string + '%'),
+      ('Chain',         pool.chain),
+      ('Status',        'Pending Confirmation'),
+    ] %}
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+      <span style="font-size:12px;color:var(--muted);">{{ label }}</span>
+      <span style="font-size:12px;font-weight:600;font-family:inherit;
+        color:{{ 'var(--teal-m)' if label in ['Amount','APY','Total at Maturity'] else ('var(--amber)' if label == 'Status' else 'var(--text)') }};">{{ val }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- What happens next -->
+  <div style="background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;">
+    <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;">What happens next</div>
+    {% for num, step, detail in [
+      ('1', 'ZimScore API notifies lender', 'Every SME in this pool has a blockchain-verified ZimScore. The lender sees their score, tier, and ZK proof status automatically.'),
+      ('2', 'Pool allocation confirmed', 'Your USDC is allocated to the pool within 24 hours. You receive a Hedera transaction hash as proof of investment.'),
+      ('3', 'SMEs receive loan disbursement', 'Approved funds are sent to SME EcoCash wallets. Monthly repayments begin immediately.'),
+      ('4', 'You receive yield at maturity', 'Principal + ' + "%.2f"|format(yield_amt) + ' yield paid to your wallet by ' + pool.maturity + '.'),
+    ] %}
+    <div style="display:flex;gap:14px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+      <div style="width:28px;height:28px;background:rgba(16,185,129,0.15);border:1px solid var(--teal-m);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--teal-m);flex-shrink:0;">{{ num }}</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:3px;">{{ step }}</div>
+        <div style="font-size:12px;color:var(--muted);">{{ detail }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div style="display:flex;gap:12px;">
+    <a href="/zimpool" class="btn btn-teal" style="flex:1;justify-content:center;">← Browse More Pools</a>
+    <a href="/lender" class="btn btn-ghost" style="flex:1;justify-content:center;">View Lender Dashboard →</a>
+  </div>
+</div>
+{% endblock %}

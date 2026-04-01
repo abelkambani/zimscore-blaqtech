@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}{{ pool.name }}{% endblock %}
+{% block page_title %}ZimPool — {{ pool.name }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:16px;">
+  <a href="/zimpool" class="btn btn-ghost btn-sm">← Back to Pools</a>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 340px;gap:20px;margin-bottom:20px;">
+
+  <!-- Pool info -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+        <div>
+          <div style="font-size:20px;font-weight:700;margin-bottom:4px;">{{ pool.name }}</div>
+          <div style="font-size:13px;color:var(--muted);">{{ pool.description }}</div>
+          <div style="margin-top:8px;display:flex;gap:8px;">
+            <span class="tier-badge tier-{{ pool.tier_color }}">{{ pool.tier }}</span>
+            <span class="tier-badge tier-info">{{ pool.sector }}</span>
+            <span class="tier-badge tier-{{ pool.status_color }}">{{ pool.status }}</span>
+          </div>
+        </div>
+        <div style="text-align:center;background:var(--dark);border:1px solid var(--border);border-radius:12px;padding:16px 20px;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">APY</div>
+          <div style="font-size:40px;font-weight:800;color:var(--teal-m);font-family:'JetBrains Mono',monospace;line-height:1;">{{ pool.apy }}%</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;">{{ pool.term }} term</div>
+        </div>
+      </div>
+
+      <!-- Pool metrics — LIVE updating -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">
+        <div style="background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Total Target</div>
+          <div style="font-size:16px;font-weight:700;color:var(--teal-m);">${{ "{:,}".format(pool.target) }}</div>
+        </div>
+        <div style="background:var(--dark);border:1px solid rgba(139,92,246,0.3);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Funded So Far</div>
+          <div style="font-size:16px;font-weight:700;color:#A78BFA;" id="live-funded">${{ "{:,}".format(pool.funded) }}</div>
+        </div>
+        <div style="background:var(--dark);border:1px solid rgba(245,158,11,0.3);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Remaining</div>
+          <div style="font-size:16px;font-weight:700;color:var(--amber);" id="live-remaining">${{ "{:,}".format(pool.remaining) }}</div>
+        </div>
+        <div style="background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Maturity Date</div>
+          <div style="font-size:16px;font-weight:700;color:var(--text);">{{ pool.maturity }}</div>
+        </div>
+      </div>
+
+      <!-- Live fill bar -->
+      <div style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;color:var(--muted);">Pool fill</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:12px;font-weight:700;color:var(--teal-m);" id="live-pct">{{ pool.fill_pct }}%</span>
+          <span style="font-size:10px;color:var(--muted);padding:2px 8px;background:rgba(16,185,129,0.1);border-radius:20px;border:1px solid rgba(16,185,129,0.2);" id="live-status">{{ pool.status }}</span>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,0.06);border-radius:10px;height:10px;overflow:hidden;margin-bottom:4px;">
+        <div style="height:100%;border-radius:10px;background:linear-gradient(90deg,var(--teal),var(--teal-m));transition:width 0.6s ease;box-shadow:0 0 8px rgba(16,185,129,0.4);width:{{ pool.fill_pct }}%;" id="live-bar"></div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:16px;" id="live-summary">
+        ${{ "{:,}".format(pool.funded) }} funded of ${{ "{:,}".format(pool.target) }} target
+      </div>
+
+      <!-- Additional stats -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+        {% for label, val, color in [
+          ('SMEs in Pool',    pool.sme_count,         'var(--teal-m)'),
+          ('Avg ZimScore',    pool.avg_score,          '#7C6FE3'),
+          ('Bad Debt Rate',   pool.bad_debt|string+'%','#2ECC71'),
+          ('Min. Investment', '$'+pool.min_invest|string+' USDC','#F0B429'),
+        ] %}
+        <div style="background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">{{ label }}</div>
+          <div style="font-size:16px;font-weight:700;color:{{ color }};">{{ val }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Repayment chart -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><span class="card-title">Projected Monthly Repayments (USD)</span></div>
+      <div style="position:relative;width:100%;height:160px;"><canvas id="repayChart"></canvas></div>
+    </div>
+
+    <!-- SMEs in pool -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">SMEs in this Pool ({{ pool.sme_count }})</span>
+        <a href="/smes?sector={{ pool.sector }}" class="btn btn-ghost btn-sm">Browse all →</a>
+      </div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr>
+              <th style="padding:8px 12px;font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);">ID</th>
+              <th style="padding:8px 12px;font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);">Business</th>
+              <th style="padding:8px 12px;font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);">Province</th>
+              <th style="padding:8px 12px;font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);">Score</th>
+              <th style="padding:8px 12px;font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);">Tier</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sme in pool_smes[:8] %}
+            <tr onclick="window.location='/sme/{{ sme.id }}'" style="cursor:pointer;">
+              <td style="padding:8px 12px;font-size:11px;border-bottom:1px solid rgba(255,255,255,0.03);"><span class="mono text-teal">{{ sme.id }}</span></td>
+              <td style="padding:8px 12px;font-size:12px;border-bottom:1px solid rgba(255,255,255,0.03);">
+                <div style="font-weight:600;">{{ sme.name }}</div>
+                <div style="font-size:10px;color:var(--muted);">{{ sme.business }}</div>
+              </td>
+              <td style="padding:8px 12px;font-size:11px;color:var(--muted);border-bottom:1px solid rgba(255,255,255,0.03);">{{ sme.province }}</td>
+              <td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.03);">
+                <span class="score-badge score-{{ 't1' if sme.zimscore>=750 else ('t2' if sme.zimscore>=650 else 't3') }}">{{ sme.zimscore }}</span>
+              </td>
+              <td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.03);">
+                <span class="tier-badge tier-{{ sme.tier_color }}" style="font-size:10px;padding:2px 7px;">{{ sme.tier }}</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Invest panel -->
+  <div>
+    <!-- Invest card -->
+    <div class="card" style="margin-bottom:16px;border-color:var(--teal);">
+      <div class="card-header"><span class="card-title" style="color:var(--teal-m);">Invest in this Pool</span></div>
+
+      {% if pool.status == 'Full' %}
+      <div style="background:rgba(240,180,41,0.1);border:1px solid var(--amber);border-radius:8px;padding:12px;margin-bottom:12px;font-size:13px;color:#F0B429;">
+        This pool is fully funded. Join the waitlist below.
+      </div>
+      {% endif %}
+
+      <form method="POST" action="/zimpool/invest/{{ pool.id }}">
+        <div style="margin-bottom:12px;">
+          <label style="display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;">Investment Amount (USDC)</label>
+          <input type="number" name="amount" value="{{ pool.min_invest }}" min="{{ pool.min_invest }}"
+                 style="width:100%;background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:15px;font-family:'JetBrains Mono',monospace;outline:none;"
+                 oninput="calcReturn(this.value)" id="amtInput">
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">Min. ${{ pool.min_invest }} USDC</div>
+        </div>
+
+        <!-- Return calculator -->
+        <div style="background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">Estimated Return</div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+            <span style="font-size:12px;color:var(--muted);">Principal</span>
+            <span style="font-size:12px;font-family:'JetBrains Mono',monospace;" id="r-principal">${{ pool.min_invest }}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+            <span style="font-size:12px;color:var(--muted);">Yield ({{ pool.apy }}% APY)</span>
+            <span style="font-size:12px;color:var(--teal-m);font-family:'JetBrains Mono',monospace;" id="r-yield">$--</span>
+          </div>
+          <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;">
+            <span style="font-size:13px;font-weight:600;">Total at Maturity</span>
+            <span style="font-size:16px;font-weight:700;color:var(--teal-m);font-family:'JetBrains Mono',monospace;" id="r-total">$--</span>
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label style="display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;">Wallet Address (USDC)</label>
+          <input type="text" name="wallet" placeholder="0x... or USDC address"
+                 style="width:100%;background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:12px;font-family:'JetBrains Mono',monospace;outline:none;">
+        </div>
+
+        <button type="submit" class="btn btn-teal" style="width:100%;justify-content:center;padding:12px;font-size:14px;"
+                {{ 'disabled' if pool.status == 'Full' else '' }}>
+          {{ 'Join Waitlist' if pool.status == 'Full' else '◆ Invest Now' }}
+        </button>
+      </form>
+    </div>
+
+    <!-- Investor breakdown donut -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><span class="card-title">Investor Breakdown</span></div>
+      <div style="position:relative;width:100%;height:160px;"><canvas id="investorChart"></canvas></div>
+      <div id="investor-legend" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- Protocol & chain info -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Protocol Details</span></div>
+      {% for label, val in [
+        ('Partner', pool.partner),
+        ('Chain', pool.chain),
+        ('Pool ID', pool.id),
+        ('Currency', pool.currency),
+        ('Verification', 'Hedera Hashgraph'),
+        ('RWA Layer', 'Ozean / Ozean RWA'),
+        ('Compliance', 'RBZ + Ozean opt-in layer'),
+      ] %}
+      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+        <span style="font-size:12px;color:var(--muted);">{{ label }}</span>
+        <span style="font-size:12px;font-weight:500;" class="{{ 'mono' if 'ID' in label else '' }}">{{ val }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const repayments = {{ repayments|safe }};
+const investors  = {{ investors|safe }};
+const apy = {{ pool.apy }};
+const termDays = {{ pool.term.split()[0] }};
+
+// Return calculator
+function calcReturn(amt) {
+  amt = parseFloat(amt) || 0;
+  const termYears = termDays / 365;
+  const yld = amt * (apy/100) * termYears;
+  document.getElementById('r-principal').textContent = '$' + amt.toLocaleString();
+  document.getElementById('r-yield').textContent = '$' + yld.toFixed(2);
+  document.getElementById('r-total').textContent = '$' + (amt + yld).toFixed(2);
+}
+calcReturn({{ pool.min_invest }});
+
+// Repayment chart
+new Chart(document.getElementById('repayChart'), {
+  type: 'bar',
+  data: {
+    labels: repayments.map(r => r.month),
+    datasets: [{
+      data: repayments.map(r => r.amount),
+      backgroundColor: 'rgba(29,158,117,0.6)',
+      borderRadius: 5, borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5A8A78', font: { size: 10 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5A8A78', font: { size: 10 },
+             callback: v => '$' + v.toLocaleString() } }
+    }
+  }
+});
+
+// Investor donut
+new Chart(document.getElementById('investorChart'), {
+  type: 'doughnut',
+  data: {
+    labels: investors.map(i => i.type),
+    datasets: [{
+      data: investors.map(i => i.pct),
+      backgroundColor: investors.map(i => i.color),
+      borderColor: '#1A2235', borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '70%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Custom legend
+const leg = document.getElementById('investor-legend');
+investors.forEach(inv => {
+  leg.innerHTML += `
+    <div style="display:flex;justify-content:space-between;padding:3px 0;">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="width:8px;height:8px;background:${inv.color};border-radius:2px;display:inline-block;"></span>
+        <span style="font-size:11px;color:#5A8A78;">${inv.type}</span>
+      </div>
+      <span style="font-size:11px;font-weight:600;color:${inv.color};">${inv.pct}%</span>
+    </div>`;
+});
+
+// Live pool stats polling
+const POOL_ID = '{{ pool.id }}';
+async function refreshPoolStats() {
+  try {
+    const r = await fetch('/api/pool-stats/' + POOL_ID);
+    const d = await r.json();
+    const funded = document.getElementById('live-funded');
+    const remaining = document.getElementById('live-remaining');
+    const pct = document.getElementById('live-pct');
+    const bar = document.getElementById('live-bar');
+    const status = document.getElementById('live-status');
+    const summary = document.getElementById('live-summary');
+    if (funded) funded.textContent = '$' + d.funded.toLocaleString();
+    if (remaining) remaining.textContent = '$' + d.remaining.toLocaleString();
+    if (pct) pct.textContent = d.fill_pct + '%';
+    if (bar) bar.style.width = d.fill_pct + '%';
+    if (status) {
+      status.textContent = d.status;
+      status.style.color = d.status === 'Full' ? 'var(--amber)' : 'var(--teal-m)';
+      status.style.borderColor = d.status === 'Full' ? 'rgba(245,158,11,0.3)' : 'rgba(16,185,129,0.2)';
+      status.style.background = d.status === 'Full' ? 'rgba(245,158,11,0.1)' : 'rgba(16,185,129,0.1)';
+    }
+    if (summary) summary.textContent = '$' + d.funded.toLocaleString() + ' funded of $' + d.target.toLocaleString() + ' target';
+    // Update return calculator if amount is set
+    const amt = document.getElementById('amtInput');
+    if (amt) calcReturn(amt.value);
+  } catch(e) {}
+}
+// Poll every 3 seconds
+setInterval(refreshPoolStats, 3000);
+refreshPoolStats();
+</script>
+{% endblock %}

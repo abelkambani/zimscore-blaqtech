@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}SME Registry{% endblock %}
+{% block page_title %}SME Registry — {{ total }} Records{% endblock %}
+
+{% block content %}
+<div class="alert alert-info">
+  Showing <strong>{{ total }}</strong> SMEs — click any row to view full profile and score breakdown.
+</div>
+
+<!-- Filters -->
+<form method="GET" action="/smes">
+  <div class="search-row">
+    <input type="text" name="search" placeholder="Search name, business, or ID..." value="{{ search }}">
+    <select name="sector">
+      <option value="all">All Sectors</option>
+      {% for s in sectors %}
+      <option value="{{ s }}" {% if sector == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select name="tier">
+      <option value="all">All Tiers</option>
+      <option value="Tier 1" {% if tier == 'Tier 1' %}selected{% endif %}>Tier 1</option>
+      <option value="Tier 2" {% if tier == 'Tier 2' %}selected{% endif %}>Tier 2</option>
+      <option value="Tier 3" {% if tier == 'Tier 3' %}selected{% endif %}>Tier 3</option>
+      <option value="Below Threshold" {% if tier == 'Below Threshold' %}selected{% endif %}>Below Threshold</option>
+    </select>
+    <select name="sort">
+      <option value="zimscore" {% if sort_by=='zimscore' %}selected{% endif %}>Sort: Score ↓</option>
+      <option value="monthly_revenue" {% if sort_by=='monthly_revenue' %}selected{% endif %}>Sort: Revenue ↓</option>
+      <option value="name" {% if sort_by=='name' %}selected{% endif %}>Sort: Name A–Z</option>
+    </select>
+    <button type="submit" class="btn btn-teal">Filter</button>
+    <a href="/smes" class="btn btn-ghost">Reset</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Business Owner</th>
+          <th>Sector</th>
+          <th>Province</th>
+          <th>ZimScore</th>
+          <th>Tier</th>
+          <th>Monthly Rev.</th>
+          <th>Tax Filings</th>
+          <th>Loan Limit</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sme in smes %}
+        <tr style="cursor:pointer;" onclick="window.location='/sme/{{ sme.id }}'">
+          <td><span class="mono text-teal">{{ sme.id }}</span></td>
+          <td>
+            <div style="font-weight:600;">{{ sme.name }}</div>
+            <div class="text-muted text-sm">{{ sme.business }}</div>
+          </td>
+          <td>{{ sme.sector }}</td>
+          <td>{{ sme.province }}</td>
+          <td>
+            <span class="score-badge score-{{ 't1' if sme.zimscore >= 750 else ('t2' if sme.zimscore >= 650 else ('t3' if sme.zimscore >= 550 else 'low')) }}">
+              {{ sme.zimscore }}
+            </span>
+          </td>
+          <td><span class="tier-badge tier-{{ sme.tier_color }}">{{ sme.tier }}</span></td>
+          <td class="mono" style="font-size:12px;">${{ "{:,}".format(sme.monthly_revenue) }}</td>
+          <td>
+            <span>{{ sme.tax_filings }}/{{ sme.months_active }}</span>
+            <div class="progress-bar-wrap mt-1" style="width:60px;">
+              <div class="progress-bar pb-teal" style="width:{{ (sme.tax_filings/sme.months_active*100)|round|int }}%"></div>
+            </div>
+          </td>
+          <td class="mono" style="font-size:12px;">{{ sme.loan_limit }}</td>
+          <td>
+            <span class="tier-badge {{ 'tier-success' if sme.status == 'Active' else ('tier-warning' if sme.status == 'Pending Review' else 'tier-danger') }}">
+              {{ sme.status }}
+            </span>
+          </td>
+          <td onclick="event.stopPropagation()">
+            <a href="/sme/{{ sme.id }}" class="btn btn-ghost btn-sm">View →</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="11" class="empty-state">No SMEs found matching your filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

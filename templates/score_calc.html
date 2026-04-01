@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Score Calculator{% endblock %}
+{% block page_title %}Live Score Calculator — ZimScore AI Engine{% endblock %}
+
+{% block content %}
+<div class="alert alert-info">
+  Enter an SME's data below. The AI model scores in real time using the ZimScore-ML weighted algorithm.
+</div>
+
+<div class="grid-2">
+  <!-- Input form -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">SME Input Data</span></div>
+
+    <div class="form-group">
+      <label>ZIMRA — Months with VAT Filing (out of total months active)</label>
+      <div class="flex gap-2 items-center">
+        <input type="number" id="zimra_months" value="18" min="0" max="120" oninput="calculate()">
+        <span class="text-muted" style="white-space:nowrap;">/ &nbsp;</span>
+        <input type="number" id="total_months" value="24" min="1" max="120" oninput="calculate()">
+      </div>
+      <div class="text-muted text-sm mt-1">e.g. filed 18 returns out of 24 months active</div>
+    </div>
+
+    <div class="form-group">
+      <label>ZESA — Account Age (years)</label>
+      <input type="number" id="zesa_years" value="3" min="0" max="20" oninput="calculate()">
+    </div>
+
+    <div class="form-group">
+      <label>ZESA — Clean Record (no disconnections in 12 months)?</label>
+      <select id="zesa_clean" onchange="calculate()">
+        <option value="1">Yes — no disconnections</option>
+        <option value="0">No — at least one disconnection</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>EcoCash — Average Monthly Inflow (USD)</label>
+      <input type="number" id="eco_inflow" value="3500" min="0" oninput="calculate()">
+    </div>
+
+    <div class="form-group">
+      <label>EcoCash — Average Monthly Outflow (USD)</label>
+      <input type="number" id="eco_outflow" value="2600" min="0" oninput="calculate()">
+    </div>
+
+    <div class="form-group">
+      <label>Banking Behaviour (opt-in)</label>
+      <select id="bank_clean" onchange="calculate()">
+        <option value="1">Clean — no returned cheques or failed debits</option>
+        <option value="0">Issues — returned cheques or failed debits on record</option>
+        <option value="0" selected>Not provided (opt-out)</option>
+      </select>
+    </div>
+
+    <button class="btn btn-teal" style="width:100%;justify-content:center;" onclick="calculate()">
+      ◎ Calculate ZimScore
+    </button>
+  </div>
+
+  <!-- Results panel -->
+  <div>
+    <!-- Score display -->
+    <div class="card" style="margin-bottom:20px; text-align:center;">
+      <div class="card-header" style="justify-content:center;">
+        <span class="card-title">ZimScore Result</span>
+      </div>
+      <div id="score-display" style="font-size:80px;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1;color:var(--teal-m);transition:all 0.3s;">
+        ---
+      </div>
+      <div id="tier-display" style="margin:10px 0 4px;font-size:15px;font-weight:600;"></div>
+      <div id="loan-display" style="font-size:13px;color:var(--muted);">Enter data to calculate</div>
+    </div>
+
+    <!-- Factor scores -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Factor Breakdown</span></div>
+      <div id="factors-list">
+        {% for label, weight in [
+          ('Tax filing regularity', '30%'),
+          ('EcoCash cash flow ratio', '25%'),
+          ('ZESA stability', '20%'),
+          ('Revenue trend', '15%'),
+          ('Banking behaviour', '10%'),
+        ] %}
+        <div style="margin-bottom:12px;">
+          <div class="flex justify-between mb-1">
+            <span class="text-sm">{{ label }}</span>
+            <span class="text-sm text-muted">weight {{ weight }} &nbsp; <span class="factor-score mono" data-idx="{{ loop.index0 }}">–</span>/100</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar pb-teal factor-bar" data-idx="{{ loop.index0 }}" style="width:0%"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Score range explainer -->
+<div class="card mt-3">
+  <div class="card-header"><span class="card-title">Score Range Guide</span></div>
+  <div class="grid-3" style="gap:12px;">
+    {% for tier, range_, limit, color in [
+      ('Tier 1', '750–850', 'Pre-approved up to $10,000 USD', 'tier-success'),
+      ('Tier 2', '650–749', 'Standard review, up to $5,000 USD', 'tier-info'),
+      ('Tier 3', '550–649', 'SMEDCO micro-loan eligible, up to $2,000 USD', 'tier-warning'),
+      ('Below Threshold', '300–549', 'Improvement plan activated — no loan yet', 'tier-danger'),
+    ] %}
+    <div style="background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:14px;">
+      <div style="margin-bottom:6px;"><span class="tier-badge {{ color }}">{{ tier }}</span></div>
+      <div class="mono" style="font-size:20px;font-weight:700;margin-bottom:4px;">{{ range_ }}</div>
+      <div class="text-muted text-sm">{{ limit }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const COLORS = { success:'#2ECC71', info:'#7C6FE3', warning:'#F0B429', danger:'#E74C3C' };
+const PB_COLORS = ['pb-teal','pb-purple','pb-amber','pb-teal','pb-gray'];
+
+async function calculate() {
+  const payload = {
+    zimra_months: document.getElementById('zimra_months').value,
+    total_months: document.getElementById('total_months').value,
+    zesa_years:   document.getElementById('zesa_years').value,
+    zesa_clean:   document.getElementById('zesa_clean').value,
+    eco_inflow:   document.getElementById('eco_inflow').value,
+    eco_outflow:  document.getElementById('eco_outflow').value,
+    bank_clean:   document.getElementById('bank_clean').value,
+  };
+
+  try {
+    const res = await fetch('/api/calculate', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    // Update score
+    const sd = document.getElementById('score-display');
+    sd.textContent = data.score;
+    sd.style.color = COLORS[data.color];
+
+    document.getElementById('tier-display').innerHTML =
+      `<span class="tier-badge tier-${data.color}">${data.tier}</span>`;
+    document.getElementById('loan-display').textContent = 'Max loan: ' + data.loan;
+
+    // Update factor bars
+    data.factors.forEach((f, i) => {
+      const bar = document.querySelector(`.factor-bar[data-idx="${i}"]`);
+      const sc  = document.querySelector(`.factor-score[data-idx="${i}"]`);
+      if (bar) { bar.style.width = f.score + '%'; }
+      if (sc)  { sc.textContent = f.score; }
+    });
+  } catch(e) { console.error(e); }
+}
+
+// Calculate on page load
+calculate();
+</script>
+{% endblock %}

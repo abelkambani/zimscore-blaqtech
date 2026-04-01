@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}ZimPool{% endblock %}
+{% block page_title %}ZimPool — SME Investment Protocol{% endblock %}
+
+{% block extra_head %}
+<style>
+.protocol-hero {
+  background: linear-gradient(135deg, #042F22 0%, #0D1A30 100%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px 32px;
+  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  align-items: center;
+}
+.ph-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.ph-sub { font-size: 14px; color: var(--muted); line-height: 1.7; max-width: 640px; }
+.ph-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.ph-badge {
+  padding: 4px 12px; border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+  border: 1px solid;
+}
+.pb-defa   { background: rgba(29,158,117,0.1);  border-color: var(--teal);   color: var(--teal-m); }
+.pb-ozean  { background: rgba(83,74,183,0.1);   border-color: var(--purple); color: #9E95E8; }
+.pb-gate   { background: rgba(201,149,42,0.1);  border-color: var(--amber);  color: #F0B429; }
+.pb-hedera { background: rgba(123,94,167,0.1);  border-color: var(--chain);  color: #C4B5FD; }
+
+.protocol-stats {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 12px; margin-bottom: 20px;
+}
+.ps-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px;
+  text-align: center;
+}
+.ps-val { font-size: 22px; font-weight: 700; color: var(--teal-m); margin-bottom: 3px; }
+.ps-label { font-size: 11px; color: var(--muted); }
+
+.pools-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 16px; margin-bottom: 20px;
+}
+.pool-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px;
+  transition: border-color 0.2s, transform 0.15s;
+  cursor: pointer; text-decoration: none; color: inherit; display: block;
+}
+.pool-card:hover { border-color: var(--teal); transform: translateY(-2px); }
+
+.pc-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.pc-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.pc-desc { font-size: 12px; color: var(--muted); }
+.pc-apy {
+  font-size: 26px; font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--teal-m); text-align: right;
+}
+.pc-apy-label { font-size: 10px; color: var(--muted); text-align: right; }
+
+.pc-bar-wrap { background: rgba(255,255,255,0.06); border-radius: 10px; height: 6px; overflow: hidden; margin: 12px 0 6px; }
+.pc-bar { height: 100%; border-radius: 10px; background: var(--teal-m); transition: width 0.5s; }
+
+.pc-meta { display: flex; justify-content: space-between; margin-bottom: 12px; }
+.pc-meta-item { font-size: 11px; }
+.pc-meta-label { color: var(--muted); margin-bottom: 2px; }
+.pc-meta-val { font-weight: 600; font-size: 12px; }
+
+.pc-bottom { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--border); }
+.pc-partner { font-size: 11px; color: var(--muted); }
+.pc-partner strong { color: var(--text); }
+
+.status-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+}
+.sb-success { background: rgba(46,204,113,0.15); color: #2ECC71; }
+.sb-warning { background: rgba(240,180,41,0.15);  color: #F0B429; }
+.sb-info    { background: rgba(83,74,183,0.15);   color: #7C6FE3; }
+
+.how-it-works {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 24px; margin-bottom: 20px;
+}
+.hiw-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 20px; }
+.hiw-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; position: relative; }
+.hiw-steps::before {
+  content: ''; position: absolute; top: 24px; left: 10%; right: 10%;
+  height: 1px; background: linear-gradient(90deg, var(--teal), var(--chain), var(--teal));
+}
+.hiw-step { text-align: center; padding: 0 8px; position: relative; z-index: 1; }
+.hiw-dot {
+  width: 48px; height: 48px; border-radius: 50%;
+  border: 2px solid; background: var(--dark);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; margin: 0 auto 12px;
+}
+.hiw-step-title { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.hiw-step-desc { font-size: 10px; color: var(--muted); line-height: 1.5; }
+
+.partner-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.partner-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px;
+}
+.partner-logo { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.partner-role { font-size: 11px; color: var(--muted); line-height: 1.6; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="protocol-hero">
+  <div>
+    <div class="ph-title">ZimPool — Real-World Asset Yield Protocol</div>
+    <div class="ph-sub">
+      ZimScore-verified Zimbabwean SMEs, grouped into investable pools. Stablecoin investors earn
+      13–17% APY backed by real business repayments — verified on Hedera, distributed via DeFa,
+      tokenised on Ozean, and accessible to 34M+ investors via Gate Exchange.
+    </div>
+    <div class="ph-badges">
+      <span class="ph-badge pb-defa">DeFa Protocol — Invoice Rails</span>
+      <span class="ph-badge pb-ozean">Ozean — RWA Tokenisation</span>
+      <span class="ph-badge pb-gate">Gate Exchange — Diaspora Distribution</span>
+      <span class="ph-badge pb-hedera">Hedera — On-Chain Verification</span>
+    </div>
+  </div>
+  <div style="text-align:center;">
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px;letter-spacing:0.5px;">AVG APY</div>
+    <div style="font-size:52px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--teal-m);line-height:1;">{{ stats.avg_apy }}%</div>
+    <div style="font-size:11px;color:var(--muted);">Across all open pools</div>
+  </div>
+</div>
+
+<!-- Protocol stats -->
+<div class="protocol-stats">
+  <div class="ps-card">
+    <div class="ps-val">${{ "{:,}".format(stats.total_capital) }}</div>
+    <div class="ps-label">Capital Deployed</div>
+  </div>
+  <div class="ps-card">
+    <div class="ps-val" style="color:#7C6FE3;">{{ stats.total_smes }}</div>
+    <div class="ps-label">SMEs Funded</div>
+  </div>
+  <div class="ps-card">
+    <div class="ps-val" style="color:#F0B429;">{{ stats.open_pools }}</div>
+    <div class="ps-label">Open Pools</div>
+  </div>
+  <div class="ps-card">
+    <div class="ps-val" style="color:#2ECC71;">{{ stats.fill_pct }}%</div>
+    <div class="ps-label">Protocol Fill Rate</div>
+  </div>
+  <div class="ps-card">
+    <div class="ps-val" style="color:#C4B5FD;">{{ stats.pool_count }}</div>
+    <div class="ps-label">Total Pools</div>
+  </div>
+</div>
+
+<!-- How it works -->
+<div class="how-it-works">
+  <div class="hiw-title">How ZimPool works</div>
+  <div class="hiw-steps">
+    {% for icon, title, desc, color in [
+      ('◎', 'SME Scored', 'ZimScore AI scores the SME via ZIMRA, ZESA & EcoCash', 'var(--teal)'),
+      ('⬡', 'Anchored', 'Score hash recorded on Hedera blockchain permanently', 'var(--chain)'),
+      ('◆', 'Pooled', 'SME assigned to a ZimPool by tier, sector & province', 'var(--teal-m)'),
+      ('◈', 'Tokenised', 'Pool tokenised as RWA on Ozean via DeFa invoice rails', '#7C6FE3'),
+      ('$', 'Invested', 'Diaspora & global investors buy in via Gate or DeFa', '#F0B429'),
+    ] %}
+    <div class="hiw-step">
+      <div class="hiw-dot" style="border-color:{{ color }};color:{{ color }};">{{ icon }}</div>
+      <div class="hiw-step-title">{{ title }}</div>
+      <div class="hiw-step-desc">{{ desc }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Pool cards -->
+<div style="font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">
+  Available Pools
+</div>
+<div class="pools-grid">
+  {% for pool in pools %}
+  <a href="/zimpool/{{ pool.id }}" class="pool-card">
+    <div class="pc-top">
+      <div>
+        <div class="pc-name">{{ pool.name }}</div>
+        <div class="pc-desc">{{ pool.description }}</div>
+        <div style="margin-top:8px; display:flex; gap:6px; align-items:center;">
+          <span class="status-badge sb-{{ pool.status_color }}">{{ pool.status }}</span>
+          <span class="status-badge sb-info" style="font-size:10px;">{{ pool.tier }}</span>
+          <span style="font-size:10px;color:var(--muted);">{{ pool.sector }}</span>
+        </div>
+      </div>
+      <div>
+        <div class="pc-apy">{{ pool.apy }}%</div>
+        <div class="pc-apy-label">APY</div>
+      </div>
+    </div>
+
+    <div class="pc-bar-wrap">
+      <div class="pc-bar" style="width:{{ pool.fill_pct }}%;
+        background:{{ '#E74C3C' if pool.fill_pct >= 100 else ('var(--teal-m)' if pool.fill_pct > 50 else 'var(--amber)') }};">
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+      <span style="font-size:11px;color:var(--muted);">${{ "{:,}".format(pool.funded) }} funded</span>
+      <span style="font-size:11px;color:var(--muted);">{{ pool.fill_pct }}% of ${{ "{:,}".format(pool.target) }}</span>
+    </div>
+
+    <div class="pc-meta">
+      <div class="pc-meta-item">
+        <div class="pc-meta-label">Term</div>
+        <div class="pc-meta-val">{{ pool.term }}</div>
+      </div>
+      <div class="pc-meta-item">
+        <div class="pc-meta-label">Min. invest</div>
+        <div class="pc-meta-val">${{ pool.min_invest }} USDC</div>
+      </div>
+      <div class="pc-meta-item">
+        <div class="pc-meta-label">SMEs</div>
+        <div class="pc-meta-val">{{ pool.sme_count }}</div>
+      </div>
+      <div class="pc-meta-item">
+        <div class="pc-meta-label">Avg score</div>
+        <div class="pc-meta-val mono">{{ pool.avg_score }}</div>
+      </div>
+      <div class="pc-meta-item">
+        <div class="pc-meta-label">Bad debt</div>
+        <div class="pc-meta-val" style="color:#2ECC71;">{{ pool.bad_debt }}%</div>
+      </div>
+    </div>
+
+    <div class="pc-bottom">
+      <div class="pc-partner">Via <strong>{{ pool.partner }}</strong> · {{ pool.chain }}</div>
+      <span style="font-size:12px;color:var(--teal-m);font-weight:600;">View Pool →</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Partner integrations -->
+<div style="font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">
+  Protocol Partners
+</div>
+<div class="partner-row">
+  <div class="partner-card">
+    <div class="partner-logo" style="color:var(--teal-m);">DeFa Protocol</div>
+    <div class="partner-role">Provides stablecoin invoice financing rails. ZimScore-verified SMEs become DeFa-eligible assets. Investors earn 10–20% APY via invoice-backed cycles.</div>
+    <div style="margin-top:8px;font-size:10px;color:var(--muted);">imdefa.com · $80M originated</div>
+  </div>
+  <div class="partner-card">
+    <div class="partner-logo" style="color:#9E95E8;">Ozean RWA</div>
+    <div class="partner-role">Tokenises ZimPool baskets as Real World Assets. Institutional investors access Zimbabwe SME yield via ozUSD rebasing stablecoin. $770M+ in RWA loans.</div>
+    <div style="margin-top:8px;font-size:10px;color:var(--muted);">ozean.finance · Clearpool · Hex Trust</div>
+  </div>
+  <div class="partner-card">
+    <div class="partner-logo" style="color:#F0B429;">Gate Exchange</div>
+    <div class="partner-role">Distributes ZimPool tokens to 34M+ retail users and Zimbabwe diaspora. Gate's Launchpad lists ZimPool as an RWA yield product accessible globally.</div>
+    <div style="margin-top:8px;font-size:10px;color:var(--muted);">gate.com · 34M users · $763B volume</div>
+  </div>
+  <div class="partner-card">
+    <div class="partner-logo" style="color:#C4B5FD;">Sikoba IOU Layer</div>
+    <div class="partner-role">Adds trade credit network signals as bonus ZimScore inputs. SMEs with clean IOU records in their business network receive +5–10 point score bonuses.</div>
+    <div style="margin-top:8px;font-size:10px;color:var(--muted);">sikoba.com · Blockchain IOU system</div>
+  </div>
+</div>
+
+{% endblock %}

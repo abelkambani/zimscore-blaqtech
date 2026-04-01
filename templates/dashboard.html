@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+.dash-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
+.dash-stat {
+  background:var(--card2); border:1px solid var(--border);
+  border-radius:14px; padding:16px 18px;
+  display:flex; align-items:center; gap:14px;
+  position:relative; overflow:hidden;
+  transition:transform 0.2s,box-shadow 0.2s;
+}
+.dash-stat:hover { transform:translateY(-2px); box-shadow:0 8px 32px rgba(0,0,0,0.3); }
+.dash-stat::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background:var(--teal-m); border-radius:14px 14px 0 0;
+}
+.dash-stat.s-purple::before { background:var(--purp-m); }
+.dash-stat.s-amber::before  { background:var(--amber); }
+.dash-stat.s-coral::before  { background:var(--coral); }
+.dash-stat::after {
+  content:''; position:absolute; bottom:-20px; right:-20px;
+  width:80px; height:80px; border-radius:50%;
+  background:rgba(16,185,129,0.04);
+}
+.dash-stat.s-purple::after { background:rgba(139,92,246,0.04); }
+.ds-icon { font-size:26px; opacity:0.6; flex-shrink:0; }
+.ds-val  { font-size:28px; font-weight:700; line-height:1; margin-bottom:3px; letter-spacing:-0.5px; }
+.ds-label { font-size:11px; color:var(--muted); font-weight:500; }
+
+.dash-main   { display:grid; grid-template-columns:1fr 290px; gap:14px; margin-bottom:14px; }
+.dash-bottom { display:grid; grid-template-columns:1fr 1fr 186px; gap:14px; }
+.card-sm {
+  background:var(--card2); border:1px solid var(--border);
+  border-radius:14px; padding:14px 16px;
+}
+.card-sm-title {
+  font-size:10px; font-weight:700; color:var(--muted);
+  text-transform:uppercase; letter-spacing:0.8px; margin-bottom:10px;
+}
+.ct { width:100%; border-collapse:collapse; }
+.ct th {
+  font-size:9px; font-weight:700; color:var(--muted);
+  letter-spacing:0.8px; text-transform:uppercase;
+  padding:6px 10px; border-bottom:1px solid var(--border);
+  white-space:nowrap; background:rgba(255,255,255,0.02);
+}
+.ct td {
+  padding:8px 10px; font-size:12px;
+  border-bottom:1px solid rgba(255,255,255,0.03);
+  vertical-align:middle;
+}
+.ct tr:last-child td { border-bottom:none; }
+.ct tr:hover td { background:rgba(16,185,129,0.04); cursor:pointer; }
+.sb {
+  display:inline-block; font-family:'JetBrains Mono',monospace;
+  font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px;
+}
+.sb-t1 { background:rgba(16,185,129,0.15); color:#34D399; border:1px solid rgba(16,185,129,0.2); }
+.sb-t2 { background:rgba(139,92,246,0.15); color:var(--purp-l); border:1px solid rgba(139,92,246,0.2); }
+.sb-t3 { background:rgba(245,158,11,0.15); color:var(--amber-l); border:1px solid rgba(245,158,11,0.2); }
+.sb-lo { background:rgba(239,68,68,0.15);  color:var(--coral-l); border:1px solid rgba(239,68,68,0.2); }
+.chart-box { position:relative; width:100%; height:160px; }
+.pb-r { margin-bottom:9px; }
+.pb-top { display:flex; justify-content:space-between; margin-bottom:4px; }
+.pb-top span { font-size:11px; }
+.pb-wrap { background:rgba(255,255,255,0.06); border-radius:10px; height:5px; overflow:hidden; }
+.pb-fill { height:100%; border-radius:10px; transition:width 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+.qa {
+  display:block; padding:9px 12px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border); border-radius:9px;
+  color:var(--muted); text-decoration:none; font-size:12px;
+  font-weight:600; margin-bottom:7px; transition:all 0.15s; text-align:center;
+}
+.qa:hover { background:rgba(16,185,129,0.08); color:var(--teal-m); border-color:rgba(16,185,129,0.2); }
+.qa.p { background:linear-gradient(135deg,var(--teal),#047857); color:#fff; border:none; box-shadow:0 0 16px rgba(16,185,129,0.2); }
+.qa.p:hover { box-shadow:0 0 24px rgba(16,185,129,0.4); transform:translateY(-1px); }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Stat cards -->
+<div class="dash-grid">
+  <div class="dash-stat fade-in-1">
+    <div class="ds-icon">◉</div>
+    <div>
+      <div class="ds-val" style="color:var(--teal-m)" data-count="{{ stats.total }}">{{ stats.total }}</div>
+      <div class="ds-label">Total SMEs Scored</div>
+    </div>
+  </div>
+  <div class="dash-stat s-purple fade-in-2">
+    <div class="ds-icon">◎</div>
+    <div>
+      <div class="ds-val" style="color:var(--purp-m)" data-count="{{ stats.avg_score }}">{{ stats.avg_score }}</div>
+      <div class="ds-label">Avg ZimScore / 850</div>
+    </div>
+  </div>
+  <div class="dash-stat s-amber fade-in-3">
+    <div class="ds-icon">◆</div>
+    <div>
+      <div class="ds-val" style="color:var(--amber)" data-count="{{ stats.tier1 }}">{{ stats.tier1 }}</div>
+      <div class="ds-label">Tier 1 Pre-Approved</div>
+    </div>
+  </div>
+  <div class="dash-stat s-coral fade-in-4">
+    <div class="ds-icon">⬡</div>
+    <div>
+      <div class="ds-val" style="color:var(--coral)" data-count="{{ stats.below }}">{{ stats.below }}</div>
+      <div class="ds-label">Below Threshold</div>
+    </div>
+  </div>
+</div>
+
+<!-- Middle: Table + Donut -->
+<div class="dash-main">
+  <div class="card-sm fade-in">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span class="card-sm-title" style="margin-bottom:0;">Recent Scored SMEs</span>
+      <a href="/smes" style="font-size:11px;color:var(--teal-m);text-decoration:none;font-weight:600;">View all {{ stats.total }} →</a>
+    </div>
+    <table class="ct">
+      <thead>
+        <tr><th>ID</th><th>Owner</th><th>Sector</th><th>Score</th><th>Tier</th><th>Limit</th></tr>
+      </thead>
+      <tbody>
+        {% for sme in recent[:6] %}
+        <tr onclick="window.location='/sme/{{ sme.id }}'">
+          <td><span class="mono" style="color:var(--teal-m);font-size:11px;">{{ sme.id }}</span></td>
+          <td>
+            <div style="font-weight:600;font-size:12px;">{{ sme.name }}</div>
+            <div style="font-size:10px;color:var(--muted);">{{ sme.business }}</div>
+          </td>
+          <td style="color:var(--muted);font-size:11px;">{{ sme.sector }}</td>
+          <td>
+            <span class="sb sb-{{ 't1' if sme.zimscore>=750 else ('t2' if sme.zimscore>=650 else ('t3' if sme.zimscore>=550 else 'lo')) }}">
+              {{ sme.zimscore }}
+            </span>
+          </td>
+          <td><span class="tier-badge tier-{{ sme.tier_color }}" style="font-size:10px;padding:2px 8px;">{{ sme.tier.split(' ')[0] }}</span></td>
+          <td class="mono" style="font-size:11px;color:var(--teal-m);">{{ sme.loan_limit }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-sm fade-in">
+    <div class="card-sm-title">Credit Tier Split</div>
+    <div style="position:relative;width:100%;height:155px;"><canvas id="donutChart" style="position:absolute;top:0;left:0;width:100%!important;height:100%!important;"></canvas></div>
+    <div style="margin-top:8px;">
+      {% for label, val, color in [
+        ('Tier 1', stats.tier1, '#34D399'),
+        ('Tier 2', stats.tier2, '#A78BFA'),
+        ('Tier 3', stats.tier3, '#FCD34D'),
+        ('Below',  stats.below, '#F87171'),
+      ] %}
+      <div style="display:flex;justify-content:space-between;padding:3px 0;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:8px;height:8px;background:{{ color }};border-radius:2px;display:inline-block;box-shadow:0 0 4px {{ color }};"></span>
+          <span style="font-size:11px;color:var(--muted);">{{ label }}</span>
+        </div>
+        <span style="font-size:11px;font-weight:700;color:{{ color }};">{{ val }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Bottom: Bar + Breakdown + Actions -->
+<div class="dash-bottom">
+  <div class="card-sm fade-in">
+    <div class="card-sm-title">Score Distribution</div>
+    <div style="position:relative;width:100%;height:155px;"><canvas id="barChart" style="position:absolute;top:0;left:0;width:100%!important;height:100%!important;"></canvas></div>
+  </div>
+
+  <div class="card-sm fade-in">
+    <div class="card-sm-title">Portfolio Breakdown</div>
+    {% for label, count, color, pct in [
+      ('Tier 1 — 750–850', stats.tier1, '#34D399', (stats.tier1/stats.total*100)|round|int),
+      ('Tier 2 — 650–749', stats.tier2, '#A78BFA', (stats.tier2/stats.total*100)|round|int),
+      ('Tier 3 — 550–649', stats.tier3, '#FCD34D', (stats.tier3/stats.total*100)|round|int),
+      ('Below — 300–549',  stats.below, '#F87171', (stats.below/stats.total*100)|round|int),
+    ] %}
+    <div class="pb-r">
+      <div class="pb-top">
+        <span style="color:var(--muted);">{{ label }}</span>
+        <span style="color:{{ color }};font-weight:700;">{{ count }} <span style="color:var(--muted);font-weight:400;">({{ pct }}%)</span></span>
+      </div>
+      <div class="pb-wrap"><div class="pb-fill" style="width:{{ pct }}%;background:{{ color }};box-shadow:0 0 6px {{ color }}40;"></div></div>
+    </div>
+    {% endfor %}
+    <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px;">
+      {% for label,val,col in [('Active',stats.active,'var(--teal-m)'),('On-chain',stats.total,'var(--purp-m)'),('Sources',4,'var(--teal-m)'),('MFI Partners',12,'var(--purp-m)')] %}
+      <div style="display:flex;justify-content:space-between;padding:4px 0;">
+        <span style="font-size:11px;color:var(--muted);">{{ label }}</span>
+        <span style="font-size:13px;font-weight:700;color:{{ col }};">{{ val }}</span>
+      </div>
+      {% endfor %}
+      <div style="margin-top:8px;padding:6px 10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.15);border-radius:8px;font-size:11px;color:var(--teal-m);">
+        ● All systems operational
+      </div>
+    </div>
+  </div>
+
+  <div class="card-sm fade-in">
+    <div class="card-sm-title">Quick Actions</div>
+    <a href="/score"      class="qa p">◎ Score New SME</a>
+    <a href="/smes"       class="qa">◉ SME Registry</a>
+    <a href="/analytics"  class="qa">◈ Analytics</a>
+    <a href="/blockchain" class="qa">⬡ Blockchain</a>
+    <a href="/zimpool"    class="qa">◆ ZimPool</a>
+    <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;">Est. Monthly Revenue</div>
+      <div style="font-size:18px;font-weight:700;color:var(--teal-m);">${{ "{:,}".format(stats.total_revenue) }}</div>
+      <div style="font-size:10px;color:var(--muted);">Combined SME turnover</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const C = { teal:'#10B981', purp:'#8B5CF6', amber:'#F59E0B', coral:'#EF4444', muted:'#475569' };
+
+new Chart(document.getElementById('donutChart'), {
+  type:'doughnut',
+  data:{
+    datasets:[{
+      data:[{{ stats.tier1 }},{{ stats.tier2 }},{{ stats.tier3 }},{{ stats.below }}],
+      backgroundColor:['rgba(52,211,153,0.8)','rgba(167,139,250,0.8)','rgba(252,211,77,0.8)','rgba(248,113,113,0.8)'],
+      borderColor:['#34D399','#A78BFA','#FCD34D','#F87171'],
+      borderWidth:1, hoverOffset:6,
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false, cutout:'74%',
+    plugins:{ legend:{ display:false } },
+    animation:{ animateRotate:true, duration:1000 }
+  }
+});
+
+new Chart(document.getElementById('barChart'), {
+  type:'bar',
+  data:{
+    labels:['Tier 1','Tier 2','Tier 3','Below'],
+    datasets:[{
+      data:[{{ stats.tier1 }},{{ stats.tier2 }},{{ stats.tier3 }},{{ stats.below }}],
+      backgroundColor:['rgba(52,211,153,0.7)','rgba(167,139,250,0.7)','rgba(252,211,77,0.7)','rgba(248,113,113,0.7)'],
+      borderColor:['#34D399','#A78BFA','#FCD34D','#F87171'],
+      borderWidth:1, borderRadius:6, borderSkipped:false,
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:{ grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:C.muted, font:{size:11}} },
+      y:{ grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:C.muted, font:{size:11}} }
+    },
+    animation:{ duration:1000 }
+  }
+});
+</script>
+{% endblock %}

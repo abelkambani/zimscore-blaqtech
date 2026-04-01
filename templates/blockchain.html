@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Blockchain Ledger{% endblock %}
+{% block page_title %}Blockchain Ledger — Hedera Hashgraph{% endblock %}
+
+{% block content %}
+<div class="grid-3" style="margin-bottom:20px;">
+  <div class="stat-card chain">
+    <div class="stat-label">On-Chain Records</div>
+    <div class="stat-value" style="color:#A78BFA;">{{ records|length }}</div>
+    <div class="stat-sub">Showing latest 20</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Network</div>
+    <div class="stat-value teal" style="font-size:18px;margin-top:4px;">Hedera</div>
+    <div class="stat-sub">Hashgraph mainnet</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-label">Tx Cost</div>
+    <div class="stat-value purple" style="font-size:20px;margin-top:4px;">$0.0001</div>
+    <div class="stat-sub">Per score record</div>
+  </div>
+</div>
+
+<div class="alert alert-success">
+  Each ZimScore is cryptographically hashed and recorded on Hedera. Lenders can scan the QR code to verify score integrity and check the 72-hour query-lock status.
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Recent On-Chain Score Records</span>
+    <span class="badge-live">HEDERA CONFIRMED</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Transaction Hash</th>
+          <th>SME ID</th>
+          <th>Business Owner</th>
+          <th>Score</th>
+          <th>Block</th>
+          <th>Timestamp</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td>
+            <span class="hash">{{ r.tx[:10] }}…{{ r.tx[-6:] }}</span>
+          </td>
+          <td><span class="mono text-teal">{{ r.sme_id }}</span></td>
+          <td>{{ r.sme_name }}</td>
+          <td>
+            <span class="score-badge score-{{ 't1' if r.score >= 750 else ('t2' if r.score >= 650 else ('t3' if r.score >= 550 else 'low')) }}">
+              {{ r.score }}
+            </span>
+          </td>
+          <td><span class="block-num">#{{ r.block }}</span></td>
+          <td class="text-muted text-sm">{{ r.timestamp }}</td>
+          <td><span class="tier-badge tier-success">{{ r.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- How it works -->
+<div class="card mt-3">
+  <div class="card-header"><span class="card-title">How Blockchain Anchoring Works</span></div>
+  <div class="grid-3" style="gap:16px;">
+    {% for step, title, desc in [
+      ('01', 'Score Generated', 'ZimScore-ML produces the credit score and factor breakdown from ZIMRA, ZESA, and EcoCash data.'),
+      ('02', 'Hash Created', 'A SHA-256 hash of the score, data source IDs, consent record, and timestamp is computed. The raw data is never stored on-chain.'),
+      ('03', 'Hedera Record', 'The hash is submitted to the Hedera Hashgraph mainnet. Confirmed in <5 seconds at $0.0001 per transaction.'),
+      ('04', 'QR Code Issued', 'The score PDF contains a QR code linking to the on-chain record. Any lender can verify integrity without trusting ZimScore directly.'),
+      ('05', 'Query Lock', 'A 72-hour smart contract lock is activated when a lender queries the score — preventing simultaneous multi-lender applications.'),
+      ('06', 'Audit Trail', 'RBZ receives a real-time aggregate dashboard. Individual data is never exposed — only hashed identifiers and sector statistics.'),
+    ] %}
+    <div style="background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:16px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--chain);margin-bottom:8px;font-weight:700;">STEP {{ step }}</div>
+      <div style="font-weight:600;margin-bottom:6px;">{{ title }}</div>
+      <div class="text-muted text-sm">{{ desc }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

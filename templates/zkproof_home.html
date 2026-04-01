@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}ZK Reputation{% endblock %}
+{% block page_title %}Zero-Knowledge Reputation & Soulbound Tokens{% endblock %}
+
+{% block extra_head %}
+<style>
+.zk-hero {
+  background: linear-gradient(135deg, #1A0D2E 0%, #0A1520 100%);
+  border: 1px solid rgba(123,94,167,0.4);
+  border-radius: 16px;
+  padding: 28px 32px;
+  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.zk-concept {
+  background: var(--card);
+  border: 1px solid rgba(123,94,167,0.3);
+  border-radius: 12px;
+  padding: 20px;
+}
+.zk-concept-title {
+  font-size: 12px; font-weight: 700;
+  color: #C4B5FD; text-transform: uppercase;
+  letter-spacing: 0.5px; margin-bottom: 10px;
+}
+.vs-row {
+  display: grid; grid-template-columns: 1fr 40px 1fr;
+  gap: 0; align-items: center;
+  margin-bottom: 20px;
+}
+.vs-box {
+  background: var(--dark);
+  border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px;
+}
+.vs-label {
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+.vs-item {
+  font-size: 12px; color: var(--muted);
+  padding: 3px 0;
+  display: flex; align-items: center; gap: 6px;
+}
+.vs-bad  { color: #E74C3C; }
+.vs-good { color: #2ECC71; }
+.sbt-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.sbt-card {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  transition: transform 0.15s;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+.sbt-card:hover { transform: translateY(-3px); }
+.sbt-token {
+  width: 64px; height: 64px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 800;
+  margin: 0 auto 10px;
+  font-family: 'JetBrains Mono', monospace;
+  border: 2px solid;
+}
+.sbt-gold   { background: rgba(240,180,41,0.15);  border-color: #F0B429; color: #F0B429; }
+.sbt-silver { background: rgba(158,158,158,0.15); border-color: #9E9E9E; color: #9E9E9E; }
+.sbt-bronze { background: rgba(205,127,50,0.15);  border-color: #CD7F32; color: #CD7F32; }
+.sbt-pending{ background: rgba(102,102,102,0.15); border-color: #666;    color: #888; }
+.sbt-name { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.sbt-id   { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+.proof-steps {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 0; position: relative;
+  margin-top: 20px;
+}
+.proof-steps::before {
+  content: '';
+  position: absolute; top: 28px; left: 12%; right: 12%;
+  height: 1px; background: linear-gradient(90deg, var(--chain), #C4B5FD, var(--chain));
+}
+.ps-step { text-align: center; padding: 0 10px; z-index: 1; position: relative; }
+.ps-dot {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: 2px solid var(--chain);
+  background: var(--dark);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin: 0 auto 12px; color: #C4B5FD;
+}
+.ps-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.ps-desc  { font-size: 11px; color: var(--muted); line-height: 1.5; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero explainer -->
+<div class="zk-hero">
+  <div>
+    <div style="font-size:11px;color:#C4B5FD;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">Zero-Knowledge Proof + Soulbound Token System</div>
+    <div style="font-size:22px;font-weight:700;margin-bottom:10px;">Prove creditworthiness without revealing your data</div>
+    <div style="font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:16px;">
+      An SME can prove to any lender that their ZimScore meets a threshold
+      — without revealing their actual score, ZIMRA records, ZESA history,
+      or EcoCash transactions. The lender gets a cryptographic
+      <strong style="color:#C4B5FD;">Yes</strong> or
+      <strong style="color:#E74C3C;">No</strong>. Nothing else.
+    </div>
+    <div style="font-size:13px;font-weight:600;color:#C4B5FD;margin-bottom:8px;">The Soulbound Token (SBT)</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.7;">
+      Once verified, an SME receives an SBT — a non-transferable digital reputation
+      token anchored on Hedera. It works across <strong style="color:var(--text);">DeFa, Ozean, Gate,
+      SMEDCO, ZAMFI</strong> and any future partner. Apply once. Reputation travels everywhere.
+    </div>
+  </div>
+
+  <!-- Without vs With ZK -->
+  <div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:12px;font-weight:600;">The difference</div>
+    <div class="vs-row">
+      <div class="vs-box" style="border-color:rgba(231,76,60,0.3);">
+        <div class="vs-label vs-bad">Without ZK</div>
+        <div class="vs-item"><span style="color:#E74C3C;">✗</span> Lender sees full score</div>
+        <div class="vs-item"><span style="color:#E74C3C;">✗</span> ZIMRA data exposed</div>
+        <div class="vs-item"><span style="color:#E74C3C;">✗</span> EcoCash history visible</div>
+        <div class="vs-item"><span style="color:#E74C3C;">✗</span> Re-apply each lender</div>
+        <div class="vs-item"><span style="color:#E74C3C;">✗</span> No portable reputation</div>
+      </div>
+      <div style="text-align:center;font-weight:700;color:var(--muted);font-size:18px;">→</div>
+      <div class="vs-box" style="border-color:rgba(29,158,117,0.4);">
+        <div class="vs-label vs-good">With ZK + SBT</div>
+        <div class="vs-item"><span style="color:#2ECC71;">✓</span> Lender sees only Yes/No</div>
+        <div class="vs-item"><span style="color:#2ECC71;">✓</span> All data stays private</div>
+        <div class="vs-item"><span style="color:#2ECC71;">✓</span> Zero financial exposure</div>
+        <div class="vs-item"><span style="color:#2ECC71;">✓</span> One SBT, all platforms</div>
+        <div class="vs-item"><span style="color:#2ECC71;">✓</span> Reputation is portable</div>
+      </div>
+    </div>
+
+    <div style="background:rgba(123,94,167,0.1);border:1px solid rgba(123,94,167,0.3);border-radius:10px;padding:14px;">
+      <div style="font-size:11px;color:#C4B5FD;font-weight:700;margin-bottom:6px;">TECH STACK</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.7;">
+        <strong style="color:var(--text);">zk-SNARK</strong> (Groth16 · BN128 curve) for proof generation ·
+        <strong style="color:var(--text);">Circom</strong> circuits for threshold verification ·
+        <strong style="color:var(--text);">Hedera HTS</strong> for SBT minting ·
+        <strong style="color:var(--text);">ERC-5114</strong> Soulbound Token standard
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- How it works steps -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><span class="card-title">How ZK Proof Generation Works</span></div>
+  <div class="proof-steps">
+    {% for icon, title, desc in [
+      ('🔒', 'Private Inputs', 'Actual score, ZIMRA data, ZESA history, EcoCash records — fed into Circom circuit. Never leave the device.'),
+      ('⚙️', 'Circuit Runs', 'zk-SNARK proves score ≥ threshold using Groth16 protocol on BN128 elliptic curve. Generates π_A, π_B, π_C proof points.'),
+      ('✅', 'Proof Issued', 'Public output: threshold met = true/false + timestamp. Zero private data exposed. Verifiable by anyone.'),
+      ('🏅', 'SBT Minted', 'Soulbound Token minted on Hedera HTS. Non-transferable. Recognised by all ZimScore protocol partners globally.'),
+    ] %}
+    <div class="ps-step">
+      <div class="ps-dot">{{ icon }}</div>
+      <div class="ps-title">{{ title }}</div>
+      <div class="ps-desc">{{ desc }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- SME SBT cards -->
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+  <div style="font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">SME Reputation Tokens</div>
+  <div style="font-size:12px;color:var(--muted);">Click any SME to generate their ZK proof</div>
+</div>
+
+<div class="sbt-grid">
+  {% for sme in smes %}
+  {% set tier_lower = sme.sbt_tier.lower() %}
+  <a href="/zkproof/generate/{{ sme.id }}" class="sbt-card" style="border:1px solid {{ sme.sbt_color }}44;">
+    <div class="sbt-token sbt-{{ tier_lower }}" style="border-color:{{ sme.sbt_color }};color:{{ sme.sbt_color }};background:{{ sme.sbt_color }}22;">
+      {{ sme.sbt_tier[0] }}
+    </div>
+    <div class="sbt-name">{{ sme.name }}</div>
+    <div class="sbt-id">{{ sme.id }}</div>
+    <div style="font-size:11px;color:{{ sme.sbt_color }};margin-top:4px;font-weight:600;">{{ sme.sbt_tier }} SBT</div>
+    <div style="font-size:10px;color:var(--muted);margin-top:2px;">Score: {{ sme.zimscore }}</div>
+  </a>
+  {% endfor %}
+</div>
+
+{% endblock %}

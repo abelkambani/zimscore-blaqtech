@@ -1,0 +1,455 @@
+{% extends "base.html" %}
+{% block title %}Lender Dashboard{% endblock %}
+{% block page_title %}Lender Dashboard — Live Approvals{% endblock %}
+
+{% block extra_head %}
+<style>
+.ld-tabs { display:flex; gap:0; border-bottom:1px solid var(--border); margin-bottom:18px; }
+.ld-tab {
+  padding:10px 20px; font-size:13px; font-weight:600;
+  color:var(--muted); cursor:pointer; border:none;
+  background:transparent; border-bottom:2px solid transparent;
+  transition:all 0.15s; font-family:'Space Grotesk',sans-serif;
+}
+.ld-tab:hover { color:var(--text); }
+.ld-tab.active { color:var(--teal-m); border-bottom-color:var(--teal-m); }
+.ld-panel { display:none; }
+.ld-panel.active { display:block; }
+
+.app-row {
+  background:var(--card2); border:1px solid var(--border);
+  border-radius:12px; padding:16px 18px; margin-bottom:10px;
+  transition:border-color 0.2s;
+}
+.app-row.status-Pending { border-left:3px solid var(--amber); }
+.app-row.status-Approved { border-left:3px solid var(--teal-m); }
+.app-row.status-Funds-Sent { border-left:3px solid #34D399; }
+.app-row.status-Declined { border-left:3px solid var(--coral); }
+
+.action-btn {
+  padding:6px 14px; border-radius:8px; font-size:12px; font-weight:700;
+  cursor:pointer; border:none; font-family:'Space Grotesk',sans-serif;
+  transition:all 0.15s; display:inline-flex; align-items:center; gap:5px;
+}
+.btn-approve { background:rgba(16,185,129,0.15); color:#34D399; border:1px solid rgba(16,185,129,0.3); }
+.btn-approve:hover { background:rgba(16,185,129,0.25); }
+.btn-send    { background:rgba(16,185,129,0.9);  color:#fff; }
+.btn-send:hover { background:var(--teal-m); }
+.btn-decline { background:rgba(239,68,68,0.12); color:var(--coral-l); border:1px solid rgba(239,68,68,0.2); }
+.btn-decline:hover { background:rgba(239,68,68,0.2); }
+.btn-confirm-inv { background:rgba(139,92,246,0.15); color:var(--purp-l); border:1px solid rgba(139,92,246,0.3); }
+.btn-confirm-inv:hover { background:rgba(139,92,246,0.25); }
+
+.status-pill {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700;
+}
+.sp-pending  { background:rgba(245,158,11,0.15);  color:var(--amber-l); border:1px solid rgba(245,158,11,0.25); }
+.sp-approved { background:rgba(16,185,129,0.15);  color:#34D399; border:1px solid rgba(16,185,129,0.25); }
+.sp-sent     { background:rgba(52,211,153,0.2);   color:#6EE7B7; border:1px solid rgba(52,211,153,0.3); }
+.sp-declined { background:rgba(239,68,68,0.12);   color:var(--coral-l); border:1px solid rgba(239,68,68,0.2); }
+.sp-confirmed{ background:rgba(139,92,246,0.15);  color:var(--purp-l); border:1px solid rgba(139,92,246,0.25); }
+
+.toast {
+  position:fixed; bottom:24px; right:24px; z-index:1000;
+  background:var(--card2); border:1px solid rgba(16,185,129,0.4);
+  border-radius:12px; padding:14px 20px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  display:none; min-width:300px;
+  animation:slideUp 0.3s ease;
+}
+@keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+.toast.show { display:block; }
+
+.transfer-row {
+  background:var(--card2); border:1px solid var(--border);
+  border-radius:10px; padding:12px 16px; margin-bottom:8px;
+  display:flex; align-items:center; gap:14px;
+}
+.tx-icon { width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0; }
+.tx-success { background:rgba(16,185,129,0.15); }
+.tx-warning { background:rgba(245,158,11,0.15); }
+.tx-info    { background:rgba(139,92,246,0.15); }
+
+.zk-chip {
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;
+  background:rgba(139,92,246,0.12);color:#C4B5FD;border:1px solid rgba(139,92,246,0.2);
+}
+.stats-mini { display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px; }
+.sm-card {
+  background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;
+}
+.sm-val { font-size:22px;font-weight:700;line-height:1;margin-bottom:2px; }
+.sm-lbl { font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Stats bar -->
+<div class="stats-mini">
+  <div class="sm-card">
+    <div class="sm-val" style="color:var(--amber);" id="stat-pending">{{ applications|selectattr('status','eq','Pending')|list|length }}</div>
+    <div class="sm-lbl">Pending Approval</div>
+  </div>
+  <div class="sm-card">
+    <div class="sm-val" style="color:var(--teal-m);" id="stat-approved">{{ applications|selectattr('status','in',['Approved','Funds Sent'])|list|length }}</div>
+    <div class="sm-lbl">Approved Loans</div>
+  </div>
+  <div class="sm-card">
+    <div class="sm-val" style="color:#34D399;" id="stat-sent">{{ applications|selectattr('status','eq','Funds Sent')|list|length }}</div>
+    <div class="sm-lbl">Funds Disbursed</div>
+  </div>
+  <div class="sm-card">
+    <div class="sm-val" style="color:var(--purp-m);">{{ investments|length }}</div>
+    <div class="sm-lbl">ZimPool Investments</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="ld-tabs">
+  <button class="ld-tab active" onclick="showTab('loans')">🏦 Loan Applications ({{ applications|length }})</button>
+  <button class="ld-tab" onclick="showTab('investments')">◆ ZimPool Investments ({{ investments|length }})</button>
+  <button class="ld-tab" onclick="showTab('transfers')">⬡ Fund Transfers ({{ transfers|length }})</button>
+  <button class="ld-tab" onclick="showTab('new')">+ New Application</button>
+</div>
+
+<!-- TAB 1: LOAN APPLICATIONS -->
+<div class="ld-panel active" id="tab-loans">
+  {% for app in applications %}
+  <div class="app-row status-{{ app.status.replace(' ','-') }}" id="app-{{ app.id }}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+
+      <!-- Left: SME info -->
+      <div style="display:flex;gap:14px;align-items:flex-start;">
+        <div style="width:42px;height:42px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--teal-m);flex-shrink:0;">
+          {{ app.sme_name[0] }}
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:14px;margin-bottom:2px;">
+            {{ app.sme_name }}
+            {% if app.zk_verified %}<span class="zk-chip" style="margin-left:6px;">🔐 ZK</span>{% endif %}
+          </div>
+          <div style="font-size:12px;color:var(--muted);">{{ app.business }} · {{ app.province }}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">{{ app.id }} · {{ app.timestamp }}</div>
+        </div>
+      </div>
+
+      <!-- Middle: Score + Amount + Interest Breakdown -->
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <div style="text-align:center;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">ZimScore</div>
+          <span class="score-badge score-{{ 't1' if app.zimscore>=750 else ('t2' if app.zimscore>=650 else ('t3' if app.zimscore>=550 else 'low')) }}">
+            {{ app.zimscore }}
+          </span>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">Principal</div>
+          <div style="font-size:15px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--text);">
+            ${{ "{:,}".format(app.amount_requested|int) }}
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">Rate</div>
+          <div style="font-size:15px;font-weight:700;color:var(--amber);">
+            {{ app.interest_rate|default(15)|round(1) }}% p.a.
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">Interest</div>
+          <div style="font-size:15px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--amber);">
+            +${{ "{:,.0f}".format(app.interest_total|default(0)) }}
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">Total Repayable</div>
+          <div style="font-size:15px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--teal-m);">
+            ${{ "{:,.0f}".format(app.total_repayable|default(app.amount_requested)) }}
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">Monthly</div>
+          <div style="font-size:15px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--teal-l);">
+            ${{ "{:,.0f}".format(app.monthly_payment|default(0)) }}
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">Term</div>
+          <div style="font-size:13px;color:var(--muted);">{{ app.term_months|default(12) }}mo</div>
+        </div>
+        {% if app.auto_approved %}
+        <div style="padding:4px 10px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);border-radius:20px;font-size:10px;font-weight:700;color:#34D399;">
+          ⚡ Auto-Approved
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Right: Status + Actions -->
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+        <div id="status-{{ app.id }}">
+          {% if app.status == 'Pending' %}
+          <span class="status-pill sp-pending">⏳ Pending</span>
+          {% elif app.status == 'Approved' %}
+          <span class="status-pill sp-approved">✓ Approved</span>
+          {% elif app.status == 'Funds Sent' %}
+          <span class="status-pill sp-sent">💸 Funds Sent</span>
+          {% else %}
+          <span class="status-pill sp-declined">✗ Declined</span>
+          {% endif %}
+        </div>
+
+        <div id="actions-{{ app.id }}" style="display:flex;gap:6px;">
+          {% if app.status == 'Pending' %}
+          <button class="action-btn btn-approve" onclick="approveApp('{{ app.id }}', {{ app.amount_requested }})">✓ Approve</button>
+          <button class="action-btn btn-decline" onclick="declineApp('{{ app.id }}')">✗ Decline</button>
+          {% elif app.status == 'Approved' %}
+          <button class="action-btn btn-send" onclick="sendFunds('{{ app.id }}', {{ app.amount_approved }})">💸 Send Funds to EcoCash</button>
+          {% elif app.status == 'Funds Sent' %}
+          <div style="font-size:11px;color:var(--muted);">
+            EcoCash: <span class="mono" style="color:#34D399;">{{ app.ecocash_ref or '—' }}</span>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if app.tx_hash %}
+        <div style="font-size:10px;color:var(--muted);">
+          Tx: <span class="mono" style="color:var(--purp-l);font-size:10px;">{{ app.tx_hash[:16] }}…</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.04);">
+      <a href="/sme/{{ app.sme_id }}" style="font-size:11px;color:var(--teal-m);text-decoration:none;">View full ZimScore profile →</a>
+      &nbsp;&nbsp;
+      <a href="/zkproof/generate/{{ app.sme_id }}" style="font-size:11px;color:var(--purp-l);text-decoration:none;">🔐 Generate ZK Proof →</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- TAB 2: ZIMPOOL INVESTMENTS -->
+<div class="ld-panel" id="tab-investments">
+  {% if investments %}
+  {% for inv in investments %}
+  <div class="app-row" style="border-left:3px solid {{ '#34D399' if inv.status == 'Confirmed' else 'var(--amber)' }};" id="inv-row-{{ inv.id }}">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-weight:700;font-size:14px;margin-bottom:3px;">{{ inv.pool_name }}</div>
+        <div style="font-size:12px;color:var(--muted);">{{ inv.id }} · {{ inv.timestamp }}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">{{ inv.apy }}% APY · {{ inv.term }} · {{ inv.sme_count }} SMEs</div>
+      </div>
+      <div style="display:flex;gap:16px;align-items:center;">
+        <div style="text-align:center;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:2px;">Principal</div>
+          <div style="font-size:18px;font-weight:700;font-family:'JetBrains Mono',monospace;">${{ inv.amount }}</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:2px;">Yield</div>
+          <div style="font-size:18px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--teal-m);">+${{ "%.2f"|format(inv.yield_amt) }}</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:2px;">Total</div>
+          <div style="font-size:18px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--teal-m);">${{ "%.2f"|format(inv.total) }}</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+        <div id="inv-status-{{ inv.id }}">
+          {% if inv.status == 'Confirmed' %}
+          <span class="status-pill sp-confirmed">⬡ On Chain</span>
+          {% else %}
+          <span class="status-pill sp-pending">⏳ {{ inv.status }}</span>
+          {% endif %}
+        </div>
+        {% if inv.status != 'Confirmed' %}
+        <button class="action-btn btn-confirm-inv" onclick="confirmInvestment('{{ inv.id }}')">
+          ⬡ Confirm &amp; Record On Chain
+        </button>
+        {% else %}
+        <div style="font-size:10px;color:var(--muted);">
+          Block: <span class="mono" style="color:var(--purp-l);">#{{ inv.get('block','—') }}</span>
+          <br>Tx: <span class="mono" style="color:var(--purp-l);">{{ inv.get('tx_hash','—')[:14] }}…</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div style="text-align:center;padding:60px;color:var(--muted);border:1px dashed var(--border);border-radius:12px;">
+    <div style="font-size:32px;margin-bottom:12px;">◆</div>
+    <div style="font-size:14px;font-weight:600;margin-bottom:6px;">No investments yet</div>
+    <div style="font-size:12px;">Go to <a href="/zimpool" style="color:var(--teal-m);">ZimPool</a>, select a pool, and invest to see it here.</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- TAB 3: FUND TRANSFERS -->
+<div class="ld-panel" id="tab-transfers">
+  {% if transfers %}
+  {% for tx in transfers %}
+  <div class="transfer-row">
+    <div class="tx-icon tx-{{ tx.color }}">
+      {{ '💸' if tx.color == 'success' else ('⏳' if tx.color == 'warning' else '◆') }}
+    </div>
+    <div style="flex:1;min-width:0;">
+      <div style="font-size:13px;font-weight:600;margin-bottom:2px;">{{ tx.type }}</div>
+      <div style="font-size:11px;color:var(--muted);">{{ tx.from_ }} → {{ tx.to_ }}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">{{ tx.timestamp }}</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:16px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--teal-m);">${{ "{:,}".format(tx.amount|int) }}</div>
+      {% if tx.color == 'success' %}
+      <span class="status-pill sp-sent" style="font-size:10px;">{{ tx.status }}</span>
+      {% else %}
+      <span class="status-pill sp-pending" style="font-size:10px;">{{ tx.status }}</span>
+      {% endif %}
+      {% if tx.ecocash_ref %}
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;">EcoCash: <span class="mono" style="color:#34D399;">{{ tx.ecocash_ref }}</span></div>
+      {% endif %}
+      {% if tx.tx_hash %}
+      <div style="font-size:10px;color:var(--muted);">Tx: <span class="mono" style="color:var(--purp-l);">{{ tx.tx_hash[:14] }}…</span></div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div style="text-align:center;padding:60px;color:var(--muted);border:1px dashed var(--border);border-radius:12px;">
+    <div style="font-size:32px;margin-bottom:12px;">⬡</div>
+    <div>No transfers yet. Approve a loan and send funds to see the transfer record.</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- TAB 4: NEW APPLICATION -->
+<div class="ld-panel" id="tab-new">
+  <div style="max-width:560px;">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Submit New Loan Application</span></div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">
+        Select an SME from the registry and enter the loan amount they are requesting.
+      </div>
+      <div class="form-group">
+        <label>Select SME</label>
+        <select id="new-sme-id" style="width:100%;">
+          {% for sme in all_smes %}
+          <option value="{{ sme.id }}">{{ sme.id }} — {{ sme.name }} ({{ sme.business }}) · Score: {{ sme.zimscore }} · Limit: {{ sme.loan_limit }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Loan Amount Requested (USD)</label>
+        <input type="number" id="new-amount" value="2000" min="100" step="100">
+      </div>
+      <button class="btn btn-teal" style="width:100%;justify-content:center;" onclick="submitNewApp()">
+        + Submit Application
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast">
+  <div id="toast-icon" style="font-size:20px;margin-bottom:6px;">✓</div>
+  <div id="toast-title" style="font-weight:700;font-size:14px;margin-bottom:4px;"></div>
+  <div id="toast-body" style="font-size:12px;color:var(--muted);"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showTab(name) {
+  document.querySelectorAll('.ld-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.ld-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function showToast(icon, title, body, color='var(--teal-m)') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-icon').textContent = icon;
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-body').textContent = body;
+  t.style.borderColor = color;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+async function approveApp(id, amount) {
+  const fd = new FormData();
+  fd.append('amount', amount);
+  const r = await fetch('/lender/approve-loan/' + id, {method:'POST', body:fd});
+  const d = await r.json();
+  if (d.success) {
+    document.getElementById('status-' + id).innerHTML =
+      '<span class="status-pill sp-approved">✓ Approved</span>';
+    document.getElementById('actions-' + id).innerHTML =
+      '<button class="action-btn btn-send" onclick="sendFunds(\''+id+'\', '+d.amount+')">💸 Send Funds to EcoCash</button>';
+    document.getElementById('app-' + id).className = 'app-row status-Approved';
+    showToast('✓', 'Loan Approved — $' + amount.toLocaleString(),
+      'Tx: ' + d.tx_hash.slice(0,20) + '… Awaiting disbursement.');
+  }
+}
+
+async function sendFunds(id, amount) {
+  const fd = new FormData();
+  const r = await fetch('/lender/send-funds/' + id, {method:'POST', body:fd});
+  const d = await r.json();
+  if (d.success) {
+    document.getElementById('status-' + id).innerHTML =
+      '<span class="status-pill sp-sent">💸 Funds Sent</span>';
+    document.getElementById('actions-' + id).innerHTML =
+      '<div style="font-size:11px;color:var(--muted);">EcoCash: <span class="mono" style="color:#34D399;">'+d.ecocash_ref+'</span></div>';
+    document.getElementById('app-' + id).className = 'app-row status-Funds-Sent';
+    showToast('💸', 'Funds Sent — $' + d.amount.toLocaleString() + ' USDC',
+      'EcoCash reference: ' + d.ecocash_ref, '#34D399');
+    // Reload transfers tab data
+    setTimeout(() => location.reload(), 2500);
+  }
+}
+
+async function declineApp(id) {
+  if (!confirm('Decline this loan application?')) return;
+  const fd = new FormData();
+  const r = await fetch('/lender/decline-loan/' + id, {method:'POST', body:fd});
+  const d = await r.json();
+  if (d.success) {
+    document.getElementById('status-' + id).innerHTML =
+      '<span class="status-pill sp-declined">✗ Declined</span>';
+    document.getElementById('actions-' + id).innerHTML = '';
+    document.getElementById('app-' + id).className = 'app-row status-Declined';
+    showToast('✗', 'Application Declined', 'SME will receive improvement plan.', 'var(--coral)');
+  }
+}
+
+async function confirmInvestment(id) {
+  const fd = new FormData();
+  const r = await fetch('/lender/approve-investment/' + id, {method:'POST', body:fd});
+  const d = await r.json();
+  if (d.success) {
+    document.getElementById('inv-status-' + id).innerHTML =
+      '<span class="status-pill sp-confirmed">⬡ On Chain</span>';
+    document.querySelector('[onclick="confirmInvestment(\''+id+'\')"]').outerHTML =
+      '<div style="font-size:10px;color:var(--muted);">Block: <span class="mono" style="color:var(--purp-l);">#'+d.block+'</span></div>';
+    showToast('⬡', 'Investment Confirmed On Chain',
+      'Tx: ' + d.tx_hash.slice(0,20) + '… Block #' + d.block, 'var(--purp-m)');
+  }
+}
+
+async function submitNewApp() {
+  const sme_id = document.getElementById('new-sme-id').value;
+  const amount = document.getElementById('new-amount').value;
+  const fd = new FormData();
+  fd.append('sme_id', sme_id); fd.append('amount', amount);
+  const r = await fetch('/lender/add-application', {method:'POST', body:fd});
+  const d = await r.json();
+  if (d.success) {
+    showToast('+', 'Application Submitted — ' + d.app_id,
+      '$' + parseInt(amount).toLocaleString() + ' loan request added to queue.');
+    setTimeout(() => { showTab('loans'); location.reload(); }, 2000);
+  }
+}
+</script>
+{% endblock %}
